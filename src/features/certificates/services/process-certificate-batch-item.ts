@@ -68,8 +68,7 @@ export async function processCertificateBatchItem(batchId: string): Promise<{ co
     }
     const certificate = await getCertificateGenerationData(prepared.certificateId);
     if (!certificate) throw new Error("El certificado ya no está disponible.");
-    uploadedPath = `issued/${certificate.id}/${claim.lease_token}.pdf`;
-    await storeCertificatePdf(client, certificate, getSiteUrl(), uploadedPath);
+    uploadedPath = await storeCertificatePdf(client, certificate, getSiteUrl(), `issued/${certificate.id}/${claim.lease_token}.pdf`);
     const finalized = await client.rpc("finalize_activity_certificate_batch_item", {
       p_item_id: claim.item_id,
       p_lease_token: claim.lease_token,

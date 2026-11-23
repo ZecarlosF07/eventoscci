@@ -51,3 +51,11 @@ El panel consulta el número real de certificados pendientes y muestra barra, co
 El contador de corregidos corresponde a la ejecución actual, no al acumulado histórico. Después de cada lote, el servidor consulta nuevamente cuántos siguen pendientes y solo comunica finalización si ese conteo es cero. El panel muestra los pendientes por separado y vuelve a consultarlos incluso ante una interrupción: un lote puede haberse guardado aunque el navegador no reciba su respuesta. No existe un tope de 100 para corregir horas; los lotes de 20 continúan mientras queden pendientes y no haya errores.
 
 La consulta de regeneración incluye `recipient_type`, requerido por el esquema del generador desde los certificados de ponentes. Su omisión provocaba que todos los documentos fallaran antes de generar el PDF. La regresión se comprueba con una respuesta simulada de PostgREST que respeta las columnas solicitadas, y la corrección de título y horas se verifica con SQL transaccional.
+
+## Aplicar el diseño institucional a certificados emitidos
+
+En **Certificados → Emitir por actividad → actividad**, usa **Aplicar nuevo diseño** y revisa cuántos PDF se van a actualizar. La operación incluye certificados vigentes de participantes con PDF disponible y sin fondo personalizado en su plantilla guardada. Trabaja en lotes de cinco. Si se interrumpe, vuelve a abrir la actividad para continuar con los pendientes.
+
+Solo cambia el PDF. La regeneración usa los datos, fechas, firmas y textos guardados en el certificado. Conserva el código, el token y el enlace, y no genera correos. Los PDF institucionales emitidos y regenerados por el nuevo generador se identifican con la versión incluida en la ruta del archivo. La bitácora guarda cada sustitución como `certificate.institutional_design_applied`.
+
+Aplica la migración `202611230001_refresh_institutional_certificate_design.sql` antes de publicar la aplicación. La función de emisión por lotes acepta tanto las rutas anteriores como las nuevas.

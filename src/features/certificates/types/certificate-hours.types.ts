@@ -19,3 +19,7 @@ export interface CertificateHoursProgress {
   percentage: number;
   total: number;
 }
+
+export interface CertificateHoursProgressBarProps extends CertificateHoursProgress {
+  completedLabel?: string;
+}

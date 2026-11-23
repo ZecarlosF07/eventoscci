@@ -6,12 +6,14 @@ import { countOutdatedActivityCertificateHours } from "@/features/certificates/q
 import { getCertificateBatchStatus } from "@/features/certificates/queries/get-certificate-batch-status";
 import { getCertificateTemplates } from "@/features/certificates/queries/get-certificate-templates";
 import { getLegacyActivityCertificateCandidates } from "@/features/certificates/queries/get-legacy-activity-certificate-candidates";
+import { getPendingActivityCertificateDesign } from "@/features/certificates/queries/get-pending-activity-certificate-design";
 import type {
   ActivityCertificateData,
   CertificateCandidate,
   CertificateCandidateFilters,
 } from "@/features/certificates/types/certificate.types";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { logSupabaseError } from "@/lib/supabase/supabase-error";
 
 export async function getActivityCertificateData(
   activityId: string,
@@ -40,7 +42,14 @@ export async function getActivityCertificateData(
   const error = activityResult.error ?? candidateResult.error ?? readyResult.error ?? recoverableResult.error;
   if (error) throw new Error("No fue posible consultar los candidatos a certificado.", { cause: error });
   if (!activityResult.data) return null;
-  const outdatedHoursCount = await countOutdatedActivityCertificateHours(client, activityId, activityResult.data.academic_hours, activityResult.data.title);
+  const [outdatedHoursCount, pendingDesign] = await Promise.all([
+    countOutdatedActivityCertificateHours(client, activityId, activityResult.data.academic_hours, activityResult.data.title),
+    getPendingActivityCertificateDesign(client, activityId).catch((error) => {
+      logSupabaseError("activity_certificate_design_count_failed", error, { activityId });
+      return null;
+    }),
+  ]);
+  const pendingDesignCount = pendingDesign?.pending_count ?? null;
 
   if (candidateResult.error?.code === "PGRST202") {
     if (filters.emissionState && filters.emissionState !== "all") throw new Error("Actualiza la base de datos para aplicar filtros de emisión.");
@@ -49,6 +58,7 @@ export async function getActivityCertificateData(
       batch,
       candidatePage: await getLegacyActivityCertificateCandidates(activityId, filters),
       readyCount: 0,
+      pendingDesignCount,
       outdatedHoursCount,
       recoverableCount: recoverableResult.data ?? 0,
       templates: templatesForRecipient(templates, "participant"),
@@ -92,6 +102,7 @@ export async function getActivityCertificateData(
       total,
     },
     readyCount: Number(readyResult.data?.[0]?.total_count ?? 0),
+    pendingDesignCount,
     outdatedHoursCount,
     recoverableCount: recoverableResult.data ?? 0,
     templates: templatesForRecipient(templates, "participant"),

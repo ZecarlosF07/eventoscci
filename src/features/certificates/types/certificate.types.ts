@@ -91,6 +91,7 @@ export interface ActivityCertificateData {
   activity: { academic_hours: number | null; certificate_mode: ActivityCertificateMode; id: string; title: string; type: ActivityType };
   batch: CertificateBatchStatus | null;
   candidatePage: CertificateCandidatePage;
+  pendingDesignCount: number | null;
   outdatedHoursCount: number;
   recoverableCount: number;
   readyCount: number;
@@ -229,7 +230,11 @@ export interface CertificateDocumentFonts {
   regular: PDFFont;
   bold: PDFFont;
   emphasis: PDFFont;
-  masthead?: PDFFont;
+}
+
+export interface CertificateTextRun {
+  text: string;
+  font: PDFFont;
 }
 
 export interface CertificateDocumentAssets {

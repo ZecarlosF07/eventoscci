@@ -51,21 +51,38 @@ test("destaca el nombre del ponente y muestra su rol y el título una sola vez e
     const pdf = await PDFDocument.load(bytes);
     assert.equal(pdf.getPageCount(), 1);
     const textRuns = readEmbeddedTextRuns(pdf);
-    assert.deepEqual(textRuns.slice(0, 2).map((run) => run.text), ["Certificado", "de Reconocimiento"]);
-    assert.ok(textRuns.slice(0, 2).every((run) => /^CharisSIL-Italic/.test(run.font)));
-    const text = textRuns.map((run) => run.text).join(" ");
+    assert.ok(textRuns[0]?.text.startsWith("La"));
+    const heading = textRuns.filter((run) => ["Certificado", "de Reconocimiento"].includes(run.text));
+    assert.deepEqual(heading.map((run) => run.text), ["Certificado", "de Reconocimiento"]);
+    assert.ok(heading.every((run) => /^CharisSIL-Italic/.test(run.font)));
+    const text = textRuns.map((run) => run.text).join(" ").replace(/\s+/g, " ");
     const role = condition ?? "ponente";
-    assert.ok(text.includes(`Ana Pérez En reconocimiento a su valiosa participación como ${role} en: Encuentro empresarial Ica, 22/10/2026`));
-    assert.equal(textRuns.filter((run) => run.text === "Encuentro empresarial").length, 1);
+    assert.ok(text.includes(`Ana Pérez En reconocimiento a su valiosa participación como ${role} en: Encuentro empresarial. Ica, 22/10/2026`));
+    assert.equal(textRuns.filter((run) => run.text.trim() === "Encuentro empresarial.").length, 1);
     assert.doesNotMatch(text, /horas acad|Reconocemos/);
     const name = textRuns.find((run) => run.text === "Ana Pérez");
-    const title = textRuns.find((run) => run.text === "Encuentro empresarial");
+    const title = textRuns.find((run) => run.text.trim() === "Encuentro empresarial.");
     const recognition = textRuns.find((run) => run.text.startsWith("En reconocimiento"));
     assert.ok(name && title && name.size > title.size);
-    assert.match(name.font, /^CharisSIL-Bold/);
-    assert.match(title.font, /^CharisSIL-Bold/);
+    assert.match(name.font, /^CharisSIL-Italic/);
+    assert.match(title.font, /^Inter-SemiBold/);
     assert.match(recognition?.font ?? "", /^Inter-Regular/);
   }
+});
+
+test("el PDF de participación imprime el nombre en Charis y las horas lectivas reales", async () => {
+  const pdf = await PDFDocument.load(await generateCertificatePdf({
+    academicHours: 125, accessUrl: "https://example.test/certificados/token", certificateCode: "CCI-MUESTRA",
+    certificateType: "activity", recipientType: "participant", condition: "Participó", preview: true,
+    dateText: "22/10/2026", participantName: "María Fernández", signers: [], title: "Análisis y evaluación financiera",
+  }));
+  const runs = readEmbeddedTextRuns(pdf);
+  const text = runs.map((run) => run.text).join(" ").replace(/\s+/g, " ");
+  assert.match(text, /presente certificado por haber participado en:/);
+  assert.match(text, /Por haber participado satisfactoriamente en: Análisis y evaluación financiera, con una duración de 125 horas lectivas\./);
+  assert.match(runs.find((run) => run.text === "María Fernández")?.font ?? "", /^CharisSIL-Italic/);
+  assert.match(runs.find((run) => run.text.trim() === "Análisis y evaluación financiera,")?.font ?? "", /^Inter-SemiBold/);
+  assert.doesNotMatch(text, /ponente en:|00 horas lectivas/);
 });
 
 test("valida roles y referencias antes de emitir", () => {

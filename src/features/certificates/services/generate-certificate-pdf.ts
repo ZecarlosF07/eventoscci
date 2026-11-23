@@ -5,6 +5,7 @@ import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import QRCode from "qrcode";
 
 import { drawCertificateBody, drawCertificateDesign, SINGLE_SPEAKER_SIGNATURE_TOP } from "@/features/certificates/services/draw-certificate-design";
+import { drawInstitutionalActivityCertificate } from "@/features/certificates/services/draw-institutional-activity-certificate";
 import { embedCertificateFonts } from "@/features/certificates/services/embed-certificate-fonts";
 import { embedCertificateRaster } from "@/features/certificates/services/embed-certificate-raster";
 import type { CertificateDocumentFonts, CertificateDocumentInput, CertificateDocumentSigner } from "@/features/certificates/types/certificate.types";
@@ -53,23 +54,33 @@ export async function generateCertificatePdf(input: CertificateDocumentInput): P
   }
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
-  const fonts = await embedCertificateFonts(pdf, input);
+  const institutionalActivity = input.certificateType === "activity" && !input.backgroundBytes;
+  const fonts = await embedCertificateFonts(pdf, input, institutionalActivity);
   const { regular, bold } = fonts;
-  const background = await embedCertificateRaster(pdf, input.backgroundBytes ?? await bundledBackground());
-  page.drawImage(background, { height: PAGE_HEIGHT, width: PAGE_WIDTH, x: 0, y: 0 });
-
-  if (input.layoutVersion === 2) {
-    await drawCertificateDesign(pdf, page, input, fonts);
+  if (institutionalActivity) {
+    await drawInstitutionalActivityCertificate(pdf, page, input, fonts);
   } else {
-    await drawLegacyContent(pdf, page, input, fonts);
+    const background = await embedCertificateRaster(pdf, input.backgroundBytes ?? await bundledBackground());
+    page.drawImage(background, { height: PAGE_HEIGHT, width: PAGE_WIDTH, x: 0, y: 0 });
+    if (input.layoutVersion === 2) await drawCertificateDesign(pdf, page, input, fonts);
+    else await drawLegacyContent(pdf, page, input, fonts);
   }
 
-  const qrBytes = await QRCode.toBuffer(input.accessUrl, input.layoutVersion === 2
+  const qrBytes = await QRCode.toBuffer(input.accessUrl, institutionalActivity || input.layoutVersion === 2
     ? { errorCorrectionLevel: "M", margin: 4, scale: 8 }
     : { errorCorrectionLevel: "M", margin: 1, width: 240 });
   const qr = await pdf.embedPng(qrBytes);
-  page.drawText(input.preview ? "QR de muestra" : "Verifica la autenticidad", { color: TEXT_COLOR, font: regular, size: 7, x: 472, y: 98 });
-  page.drawImage(qr, { height: 62, width: 62, x: 478, y: 31 });
+  if (institutionalActivity) {
+    const qrX = 490;
+    const qrSize = 73;
+    const labels = input.preview ? ["QR de muestra"] : ["Verifica la autenticidad", "del certificado"];
+    labels.forEach((label, index) => page.drawText(label, { color: TEXT_COLOR, font: regular, size: 7,
+      x: qrX + centeredTextX(label, regular, 7, qrSize), y: 110 - index * 8 }));
+    page.drawImage(qr, { height: qrSize, width: qrSize, x: qrX, y: 23 });
+  } else {
+    page.drawText(input.preview ? "QR de muestra" : "Verifica la autenticidad", { color: TEXT_COLOR, font: regular, size: 7, x: 472, y: 98 });
+    page.drawImage(qr, { height: 62, width: 62, x: 478, y: 31 });
+  }
   page.drawText(input.certificateCode, { color: DARK_COLOR, font: bold, size: 8, x: centeredTextX(input.certificateCode, bold, 8, PAGE_WIDTH), y: 38 });
   const footer = input.preview ? "Muestra · no válido" : "Documento emitido digitalmente por la Cámara de Comercio de Ica";
   page.drawText(footer, { color: input.preview ? DARK_COLOR : TEXT_COLOR, font: regular, size: input.preview ? 12 : 6.5,

@@ -2,14 +2,12 @@ import { rgb, StandardFonts } from "pdf-lib";
 import type { PDFDocument, PDFFont, PDFPage } from "pdf-lib";
 
 import { embedCertificateRaster } from "@/features/certificates/services/embed-certificate-raster";
-import type { CertificateDocumentFonts, CertificateDocumentInput } from "@/features/certificates/types/certificate.types";
+import type { CertificateDocumentFonts, CertificateDocumentInput, CertificateDocumentSigner } from "@/features/certificates/types/certificate.types";
 import { resolveCertificateRecognition } from "@/features/certificates/utils/certificate-design-text";
 import { certificateSignerSlots, fitCertificateText } from "@/features/certificates/utils/certificate-pdf-layout";
 
 const INK = rgb(0.13, 0.19, 0.17);
 const SINGLE_SPEAKER_BODY_TOP = 640;
-const SINGLE_SPEAKER_BODY_TOP_WITH_MASTHEAD = 590;
-const SINGLE_SPEAKER_BODY_LIMIT_WITH_MASTHEAD = 598;
 const SINGLE_SPEAKER_TEXT_BOTTOM_WITH_DATE = 266;
 const SINGLE_SPEAKER_TEXT_BOTTOM_WITHOUT_DATE = 323;
 const SINGLE_SPEAKER_NAME_GAP = 38;
@@ -27,19 +25,8 @@ function drawCenteredLines(page: PDFPage, lines: string[], font: PDFFont, size: 
   return y - lines.length * (size + 4);
 }
 
-function drawSpeakerMasthead(page: PDFPage, font: PDFFont, center: number) {
-  const top = page.getHeight();
-  const title = "Certificado";
-  const subtitle = "de Reconocimiento";
-  const titleSize = 58;
-  const titleWidth = font.widthOfTextAtSize(title, titleSize);
-  const subtitleSize = titleWidth / font.widthOfTextAtSize(subtitle, 1);
-  drawCenteredLines(page, [title], font, titleSize, top - 134, center);
-  drawCenteredLines(page, [subtitle], font, subtitleSize, top - 178, center);
-}
-
 export async function drawCertificateBody(pdf: PDFDocument, page: PDFPage, input: CertificateDocumentInput, signatureTop: number, fonts: CertificateDocumentFonts) {
-  const { regular, bold, emphasis, masthead } = fonts;
+  const { regular, bold, emphasis } = fonts;
   const isSpeaker = input.recipientType === "speaker";
   const singleSpeaker = isSpeaker && input.signers.length === 1;
   const heading = input.heading?.trim() || "La Cámara de Comercio de Ica otorga el presente certificado a:";
@@ -74,7 +61,7 @@ export async function drawCertificateBody(pdf: PDFDocument, page: PDFPage, input
     blocks.push({ text: `Ica, ${date}`, font: regular, width: 410, lines: 2, preferred: 11,
       minimum: 10, label: "Las fechas", gap: 4 });
   }
-  const standardTextTop = masthead ? SINGLE_SPEAKER_BODY_LIMIT_WITH_MASTHEAD : isSpeaker ? 695 : 711;
+  const standardTextTop = isSpeaker ? 695 : 711;
   const minimumTextBottom = signatureTop + 10;
   const availableHeight = standardTextTop - minimumTextBottom;
   // Fit before placing the text, so long names and titles can start higher when needed.
@@ -92,10 +79,9 @@ export async function drawCertificateBody(pdf: PDFDocument, page: PDFPage, input
     ? "El texto invade las firmas. Acorta el encabezado, el nombre o el título."
     : "El texto invade las firmas. Acorta el encabezado o el reconocimiento.");
   const center = page.getWidth() / 2;
-  if (masthead) drawSpeakerMasthead(page, masthead, center);
   const gapWeights = date ? SINGLE_SPEAKER_GAP_WEIGHTS_WITH_DATE : SINGLE_SPEAKER_GAP_WEIGHTS_WITHOUT_DATE;
   const preferredBottom = date ? SINGLE_SPEAKER_TEXT_BOTTOM_WITH_DATE : SINGLE_SPEAKER_TEXT_BOTTOM_WITHOUT_DATE;
-  const preferredTop = masthead ? SINGLE_SPEAKER_BODY_TOP_WITH_MASTHEAD : SINGLE_SPEAKER_BODY_TOP;
+  const preferredTop = SINGLE_SPEAKER_BODY_TOP;
   const extraSpace = singleSpeaker ? Math.max(0, preferredTop - preferredBottom - contentHeight) : 0;
   let y = singleSpeaker ? Math.max(preferredTop, minimumTextBottom + contentHeight) : standardTextTop;
   for (const [index, block] of textLayout.entries()) {
@@ -116,24 +102,32 @@ export async function drawCertificateBody(pdf: PDFDocument, page: PDFPage, input
 
 export async function drawCertificateDesign(pdf: PDFDocument, page: PDFPage, input: CertificateDocumentInput, fonts: CertificateDocumentFonts) {
   const signers = input.signers.toSorted((a, b) => a.sort_order - b.sort_order);
-  const slots = certificateSignerSlots(signers.length);
   const singleSpeaker = input.recipientType === "speaker" && signers.length === 1;
-  await drawCertificateBody(pdf, page, input, singleSpeaker ? SINGLE_SPEAKER_SIGNATURE_TOP : slots[0].top, fonts);
+  const slots = certificateSignerSlots(signers.length).map((slot) => singleSpeaker ? { ...slot, top: SINGLE_SPEAKER_SIGNATURE_TOP } : slot);
+  await drawCertificateBody(pdf, page, input, slots[0].top, fonts);
+  await drawCertificateSigners(pdf, page, signers, slots, fonts);
+}
+
+export async function drawCertificateSigners(pdf: PDFDocument, page: PDFPage, signers: CertificateDocumentSigner[],
+  slots: ReturnType<typeof certificateSignerSlots>, fonts: CertificateDocumentFonts, institutional = false) {
   const { regular, bold } = fonts;
+  const nameFont = institutional ? regular : bold;
+  const titleFont = institutional ? bold : regular;
+  const featuredSigner = institutional && signers.length === 1;
   for (const [index, signer] of signers.entries()) {
-    const { centerX, top: standardTop, width } = slots[index];
-    const top = singleSpeaker ? SINGLE_SPEAKER_SIGNATURE_TOP : standardTop;
+    const { centerX, top, width } = slots[index];
     if (signer.signatureBytes) {
       const image = await embedCertificateRaster(pdf, signer.signatureBytes);
-      const scale = Math.min(Math.min(126, width) / image.width, 38 / image.height);
+      const scale = Math.min(Math.min(featuredSigner ? 145 : 126, width) / image.width, 38 / image.height);
       page.drawImage(image, { width: image.width * scale, height: image.height * scale,
         x: centerX - image.width * scale / 2, y: top - 39 });
     }
-    page.drawLine({ color: INK, start: { x: centerX - width / 2, y: top - 43 },
-      end: { x: centerX + width / 2, y: top - 43 }, thickness: 0.55 });
-    const [name, nameSize] = fitCertificateText(signer.signer_name, bold, width, 2, 10, 8, `El nombre del firmante ${index + 1}`);
-    const [title, titleSize] = fitCertificateText(signer.signer_title ?? "", regular, width, 2, 9, 7.5, `El cargo del firmante ${index + 1}`);
-    const next = drawCenteredLines(page, name, bold, nameSize, top - 55, centerX);
-    drawCenteredLines(page, title, regular, titleSize, next - 1, centerX);
+    const ruleWidth = featuredSigner ? Math.min(145, width) : width;
+    page.drawLine({ color: INK, start: { x: centerX - ruleWidth / 2, y: top - 43 },
+      end: { x: centerX + ruleWidth / 2, y: top - 43 }, thickness: 0.55 });
+    const [name, nameSize] = fitCertificateText(signer.signer_name, nameFont, width, 2, featuredSigner ? 14 : 10, 8, `El nombre del firmante ${index + 1}`);
+    const [title, titleSize] = fitCertificateText(signer.signer_title ?? "", titleFont, width, 2, featuredSigner ? 13 : 9, 7.5, `El cargo del firmante ${index + 1}`);
+    const next = drawCenteredLines(page, name, nameFont, nameSize, top - (featuredSigner ? 61 : 55), centerX);
+    drawCenteredLines(page, title, titleFont, titleSize, next - 1, centerX);
   }
 }

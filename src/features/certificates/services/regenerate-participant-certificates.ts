@@ -24,8 +24,8 @@ async function regenerateCertificate(
   if (oldFilePath && !oldFilePath.startsWith(`issued/${certificate.id}/`)) {
     throw new Error("CERTIFICATE_FILE_PATH_INVALID");
   }
-  const newFilePath = `issued/${certificate.id}/${certificate.certificate_code}-${crypto.randomUUID()}.pdf`;
-  await storeCertificatePdf(client, { ...certificate, participant_name_snapshot: participantName }, getSiteUrl(), newFilePath);
+  const requestedPath = `issued/${certificate.id}/${certificate.certificate_code}-${crypto.randomUUID()}.pdf`;
+  const newFilePath = await storeCertificatePdf(client, { ...certificate, participant_name_snapshot: participantName }, getSiteUrl(), requestedPath);
 
   const replaced = await client.rpc("replace_certificate_document", {
     p_certificate_id: certificate.id,

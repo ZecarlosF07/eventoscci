@@ -3739,6 +3739,10 @@ export type Database = {
           validated_amount: number
         }[]
       }
+      get_pending_activity_certificate_design: {
+        Args: { p_activity_id: string; p_after_id?: string; p_limit?: number }
+        Returns: Json
+      }
       get_public_certificate: {
         Args: { p_access_token: string }
         Returns: Json
@@ -4001,6 +4005,15 @@ export type Database = {
         Returns: Json
       }
       registration_billing_enforced: { Args: never; Returns: boolean }
+      replace_activity_certificate_design: {
+        Args: {
+          p_activity_id: string
+          p_certificate_id: string
+          p_expected_file_path: string
+          p_new_file_path: string
+        }
+        Returns: boolean
+      }
       replace_activity_certificate_details: {
         Args: {
           p_activity_id: string

@@ -39,8 +39,8 @@ export async function regenerateActivityCertificateHours(activityId: string, exp
       const assetKey = JSON.stringify([template.background_path, template.signers]);
       const documentAssets = assets.get(assetKey) ?? await loadCertificateDocumentAssets(client, corrected);
       assets.set(assetKey, documentAssets);
-      const newPath = `issued/${parsed.id}/${parsed.certificate_code}-${crypto.randomUUID()}.pdf`;
-      await storeCertificatePdf(client, corrected, getSiteUrl(), newPath, documentAssets);
+      const requestedPath = `issued/${parsed.id}/${parsed.certificate_code}-${crypto.randomUUID()}.pdf`;
+      const newPath = await storeCertificatePdf(client, corrected, getSiteUrl(), requestedPath, documentAssets);
       uploadedPath = newPath;
       const replaced = await client.rpc("replace_activity_certificate_details", {
         p_activity_id: activityId, p_certificate_id: parsed.id,

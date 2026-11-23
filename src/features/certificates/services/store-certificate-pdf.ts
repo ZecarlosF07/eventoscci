@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { CERTIFICATE_BUCKET } from "@/features/certificates/constants/certificate.constants";
+import { CERTIFICATE_BUCKET, INSTITUTIONAL_ACTIVITY_PDF_PREFIX } from "@/features/certificates/constants/certificate.constants";
 import { loadCertificateDocumentAssets } from "@/features/certificates/services/certificate-assets";
 import { generateCertificatePdf } from "@/features/certificates/services/generate-certificate-pdf";
 import type { CertificateDocumentAssets, CertificateGenerationData } from "@/features/certificates/types/certificate.types";
@@ -34,7 +34,13 @@ export async function storeCertificatePdf(
     signers: assets.signers,
     title: certificate.title_snapshot,
   });
-  const filePath = targetPath ?? `issued/${certificate.id}/${certificate.certificate_code}.pdf`;
+  const directory = `issued/${certificate.id}/`;
+  const requestedPath = targetPath ?? `${directory}${certificate.certificate_code}.pdf`;
+  const institutionalParticipant = certificate.certificate_type === "activity" &&
+    certificate.recipient_type === "participant" && !assets.backgroundBytes;
+  const filename = requestedPath.slice(directory.length);
+  const filePath = institutionalParticipant && requestedPath.startsWith(directory) && !filename.startsWith(INSTITUTIONAL_ACTIVITY_PDF_PREFIX)
+    ? `${directory}${INSTITUTIONAL_ACTIVITY_PDF_PREFIX}${filename}` : requestedPath;
   const upload = await client.storage.from(CERTIFICATE_BUCKET).upload(filePath, pdf, {
     contentType: "application/pdf",
     upsert: true,
