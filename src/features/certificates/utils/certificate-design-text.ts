@@ -21,3 +21,14 @@ export function getCertificateDesignText(config: Json) {
 export function resolveCertificateRecognition(text: string, condition: string, title: string): string {
   return text.replace(/\{\{(condicion|titulo)\}\}/g, (_, key) => key === "condicion" ? condition : title);
 }
+
+const MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+  "septiembre", "octubre", "noviembre", "diciembre"];
+
+export function formatInstitutionalCertificateDate(value: string): string {
+  const date = value.trim().replace(/\b(\d{2})\/(\d{2})\/(\d{4})\b/g, (match, day, month, year) => {
+    const monthName = MONTH_NAMES[Number(month) - 1];
+    return monthName ? `${Number(day)} de ${monthName} del ${year}` : match;
+  }).replace(/\s+-\s+/g, " al ").replace(/\bde (\d{4})\b/g, "del $1");
+  return `Ica, ${date.replace(/\.+$/, "")}.`;
+}

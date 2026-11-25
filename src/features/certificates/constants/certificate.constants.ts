@@ -1,6 +1,6 @@
 export const CERTIFICATE_HOURS_REGENERATION_BATCH_SIZE = 20;
 export const CERTIFICATE_DESIGN_REFRESH_BATCH_SIZE = 5;
-export const INSTITUTIONAL_ACTIVITY_PDF_PREFIX = "institucional-v1-";
+export const INSTITUTIONAL_ACTIVITY_PDF_PREFIX = "institucional-v2-";
 export const CERTIFICATE_BUCKET = "certificates";
 export const CERTIFICATE_ACTIVITY_PAGE_SIZE = 12;
 export const CERTIFICATE_CANDIDATE_PAGE_SIZE = 20;

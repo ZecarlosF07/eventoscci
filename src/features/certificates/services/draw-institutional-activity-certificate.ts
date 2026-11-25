@@ -8,6 +8,7 @@ import sharp from "sharp";
 import { drawCertificateSigners } from "@/features/certificates/services/draw-certificate-design";
 import { getInstitutionalRecognition } from "@/features/certificates/services/institutional-certificate-recognition";
 import type { CertificateDocumentFonts, CertificateDocumentInput, CertificateTextRun } from "@/features/certificates/types/certificate.types";
+import { formatInstitutionalCertificateDate } from "@/features/certificates/utils/certificate-design-text";
 import { centeredTextX, certificateSignerSlots, fitCertificateText, wrapPdfText } from "@/features/certificates/utils/certificate-pdf-layout";
 
 const BRAND_DARK = rgb(12 / 255, 34 / 255, 29 / 255);
@@ -76,23 +77,17 @@ function drawRecipientName(page: PDFPage, name: NonNullable<ReturnType<typeof fi
 function drawInstitutionalHeading(page: PDFPage, fonts: CertificateDocumentFonts, input: CertificateDocumentInput, lift: number) {
   const { regular, bold, emphasis } = fonts;
   const top = page.getHeight();
+  const title = "Certificado";
+  const size = NAME_WIDTH / emphasis.widthOfTextAtSize(title, 1);
+  page.drawText(title, { font: emphasis, size, color: BRAND_GREEN,
+    x: centeredTextX(title, emphasis, size, page.getWidth()), y: top - 233 + lift });
   if (input.heading?.trim()) {
-    const [lines, size] = fitCertificateText(input.heading, regular, 430, 3, 15, 10, "El encabezado");
-    lines.forEach((text, index) => drawTextLine(page, [{ text, font: regular }], size, top - 130 - index * 17));
-  } else if (input.recipientType === "speaker") {
-    drawTextLine(page, [{ text: "La ", font: regular }, { text: "Cámara de Comercio de Ica,", font: bold }], 15, top - 130);
-    drawTextLine(page, [{ text: "otorga el presente certificado a:", font: regular }], 15, top - 148);
+    const [lines, headingSize] = fitCertificateText(input.heading, regular, 460, 3, 15, 10, "El encabezado");
+    const headingY = top - 285 + lift + (lines.length - 1) * 7;
+    lines.forEach((text, index) => drawTextLine(page, [{ text, font: regular }], headingSize, headingY - index * (headingSize + 2)));
   } else {
-    drawTextLine(page, [{ text: "La ", font: regular }, { text: "Cámara de Comercio de Ica", font: bold },
-      { text: " otorga el", font: regular }], 15, top - 130);
-    drawTextLine(page, [{ text: "presente certificado por haber participado en:", font: regular }], 15, top - 148);
-  }
-  const titleSize = 66;
-  const subtitle = "de Reconocimiento";
-  const subtitleSize = Math.min(66, 490 / emphasis.widthOfTextAtSize(subtitle, 1));
-  for (const [text, size, topOffset] of [["Certificado", titleSize, 237], [subtitle, subtitleSize, 305]] as const) {
-    page.drawText(text, { font: emphasis, size, color: BRAND_GREEN, x: centeredTextX(text, emphasis, size, page.getWidth()),
-      y: top - topOffset + lift });
+    drawTextLine(page, [{ text: "La ", font: regular }, { text: "Cámara de Comercio de Ica,", font: bold },
+      { text: " otorga el presente a:", font: regular }], 15, top - 285 + lift);
   }
 }
 
@@ -108,7 +103,8 @@ export async function drawInstitutionalActivityCertificate(pdf: PDFDocument, pag
   const signatureTop = slots[0]?.top ?? 216;
   const dense = signers.length === 4;
   const mastheadLift = dense ? 17 : 0;
-  const [date, dateSize] = fitCertificateText(input.dateText ? `Ica, ${input.dateText}` : "", regular, 400, 2, 15, 11, "La fecha");
+  const [date, dateSize] = fitCertificateText(input.dateText ? formatInstitutionalCertificateDate(input.dateText) : "",
+    regular, 400, 2, 15, 11, "La fecha");
   const dateY = Math.max(top - 586, signatureTop + 24) + Math.max(0, date.length - 1) * (dateSize + 4);
   fitCertificateText(input.participantName, emphasis, NAME_WIDTH, 4, 16, 16, "El nombre del destinatario");
   const fitBody = (compact: boolean) => {

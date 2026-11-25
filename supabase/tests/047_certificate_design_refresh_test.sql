@@ -38,7 +38,7 @@ insert into public.certificates(
  case when n = 2 then '47000000-0000-4000-8000-000000000061'::uuid else '47000000-0000-4000-8000-000000000060'::uuid end,
  r.id, 'activity', 'CCI-CERT-47' || n, 'Nombre original ' || n,
  'Título original', 100, 'issued/47000000-0000-4000-8000-00000000004' || n || '/'
- || case when n = 1 then 'institucional-v1-emitido.pdf' else 'original.pdf' end,
+ || case n when 1 then 'institucional-v2-emitido.pdf' when 3 then 'institucional-v1-emitido.pdf' else 'original.pdf' end,
  ('47000000-0000-4000-8000-00000000005' || n)::uuid, '2026-09-01T12:00:00Z', 'Participó', '01/09/2026'
 from generate_series(0,3) as n
 join public.registrations r on r.id = ('47000000-0000-4000-8000-00000000003' || n)::uuid;
@@ -50,7 +50,7 @@ create function pg_temp.list47(p_after uuid default null, p_limit integer defaul
 $$;
 create function pg_temp.replace47(
   p_old text default 'issued/47000000-0000-4000-8000-000000000040/original.pdf',
-  p_new text default 'issued/47000000-0000-4000-8000-000000000040/institucional-v1-nuevo.pdf',
+  p_new text default 'issued/47000000-0000-4000-8000-000000000040/institucional-v2-nuevo.pdf',
   p_activity uuid default '47000000-0000-4000-8000-000000000020'
 ) returns boolean language sql as $$
   select public.replace_activity_certificate_design(p_activity, '47000000-0000-4000-8000-000000000040', p_old, p_new);
@@ -64,14 +64,16 @@ select set_config('request.jwt.claim.sub','47000000-0000-4000-8000-000000000003'
 select is((pg_temp.list47()->>'pending_count')::int, 2, 'counts only outdated institutional participant PDFs');
 select is(pg_temp.list47(p_limit=>1)->'batch'->0->>'certificate_code', 'CCI-CERT-470', 'first batch is limited and ordered');
 select is(pg_temp.list47('47000000-0000-4000-8000-000000000040',1)->'batch'->0->>'certificate_code',
-  'CCI-CERT-473', 'cursor can advance past a failed item');
+  'CCI-CERT-473', 'cursor includes the previous institutional design');
 select throws_ok($$select pg_temp.replace47(p_new=>'issued/other/archivo.pdf')$$, '22023', 'VALIDATION_ERROR', 'rejects invalid PDF path');
+select throws_ok($$select pg_temp.replace47(p_new=>'issued/47000000-0000-4000-8000-000000000040/institucional-v1-nuevo.pdf')$$,
+  '22023', 'VALIDATION_ERROR', 'cannot regenerate with the previous design version');
 select throws_ok($$select pg_temp.replace47(p_activity=>'47000000-0000-4000-8000-000000000021')$$,
   'P0001', 'CERTIFICATE_ACTIVITY_MISMATCH', 'rejects wrong activity');
 select throws_ok($$select pg_temp.replace47()$$, 'P0001', 'CERTIFICATE_FILE_NOT_FOUND', 'cannot replace a PDF before upload');
 reset role;
 insert into storage.objects(bucket_id, name) values
- ('certificates','issued/47000000-0000-4000-8000-000000000040/institucional-v1-nuevo.pdf');
+ ('certificates','issued/47000000-0000-4000-8000-000000000040/institucional-v2-nuevo.pdf');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','47000000-0000-4000-8000-000000000003',true);
 select is(pg_temp.replace47(), true, 'operator applies new design');
@@ -85,14 +87,15 @@ select throws_ok($$select pg_temp.replace47()$$, '40001', 'CERTIFICATE_CHANGED',
 select throws_ok($$select public.replace_activity_certificate_design(
   '47000000-0000-4000-8000-000000000020', '47000000-0000-4000-8000-000000000042',
   'issued/47000000-0000-4000-8000-000000000042/original.pdf',
-  'issued/47000000-0000-4000-8000-000000000042/institucional-v1-nuevo.pdf')$$,
+  'issued/47000000-0000-4000-8000-000000000042/institucional-v2-nuevo.pdf')$$,
   'P0001', 'CERTIFICATE_DESIGN_NOT_PENDING', 'a custom background is excluded on direct replacement');
 select is((select count(*) from public.notification_outbox where related_entity_id='47000000-0000-4000-8000-000000000040'),
   0::bigint, 'regeneration does not notify');
 reset role;
 select is((select count(*) from public.audit_logs where action='certificate.institutional_design_applied'
   and entity_id='47000000-0000-4000-8000-000000000040'
-  and actor_user_id='47000000-0000-4000-8000-000000000003'), 1::bigint, 'replacement is audited once');
+  and actor_user_id='47000000-0000-4000-8000-000000000003' and new_data->>'design'='institucional-v2'), 1::bigint,
+  'replacement and target version are audited once');
 update public.activities set status='archived' where id='47000000-0000-4000-8000-000000000020';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','47000000-0000-4000-8000-000000000001',true);

@@ -58,4 +58,4 @@ En **Certificados → Emitir por actividad → actividad**, usa **Aplicar nuevo 
 
 Solo cambia el PDF. La regeneración usa los datos, fechas, firmas y textos guardados en el certificado. Conserva el código, el token y el enlace, y no genera correos. Los PDF institucionales emitidos y regenerados por el nuevo generador se identifican con la versión incluida en la ruta del archivo. La bitácora guarda cada sustitución como `certificate.institutional_design_applied`.
 
-Aplica la migración `202611230001_refresh_institutional_certificate_design.sql` antes de publicar la aplicación. La función de emisión por lotes acepta tanto las rutas anteriores como las nuevas.
+Aplica las migraciones de regeneración antes de publicar la aplicación. La migración `202611250001_institutional_certificate_design_v2.sql` deja pendientes también los archivos de la primera versión institucional y protege los de la segunda versión. La emisión por lotes admite terminar los trabajos iniciados con cualquiera de las rutas ya usadas.
