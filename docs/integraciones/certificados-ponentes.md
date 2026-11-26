@@ -2,6 +2,8 @@
 
 La sección **Certificados → Certificados de ponentes** usa los perfiles de Catálogos y las asignaciones existentes de cada actividad. Admite emisión individual o múltiple, rol ajustable, recuperación de pendientes, descarga, enlace público, regeneración y revocación.
 
+En la columna «Rol en certificado», **Editar rol** permite corregir un certificado emitido y regenerar su PDF en una sola acción. Conserva el nombre impreso, el título, las fechas, la plantilla, el código y el enlace. El rol asignado en la actividad se mantiene y la corrección queda en auditoría, sin enviar un correo adicional. Disponible para certificados vigentes de actividades no archivadas a partir de la migración `202611260001`.
+
 ## Consulta por DNI y Campus
 
 ### Edición del perfil desde emisión

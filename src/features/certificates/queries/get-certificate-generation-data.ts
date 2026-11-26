@@ -11,8 +11,9 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 export async function getCertificateGenerationDataWithClient(
   client: SupabaseClient<Database>,
   id: string,
+  activityId?: string,
 ): Promise<CertificateGenerationData | null> {
-  const { data, error } = await client.from("certificates")
+  const query = client.from("certificates")
     .select(`
       id, access_token, academic_hours_snapshot, certificate_code, certificate_type, recipient_type,
       condition_snapshot, date_text_snapshot, file_path, participant_name_snapshot,
@@ -22,7 +23,8 @@ export async function getCertificateGenerationDataWithClient(
       ),
       speaker_activity:activities!certificates_activity_id_fkey(status)
     `)
-    .eq("id", id).is("deleted_at", null).maybeSingle();
+    .eq("id", id).is("deleted_at", null);
+  const { data, error } = await (activityId ? query.eq("activity_id", activityId) : query).maybeSingle();
   if (error) throw new Error("No fue posible preparar el documento del certificado.", { cause: error });
   if (!data) return null;
   const activityStatus = data.recipient_type === "speaker"

@@ -4053,6 +4053,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      replace_speaker_certificate_role: {
+        Args: {
+          p_activity_id: string
+          p_certificate_id: string
+          p_expected_file_path: string
+          p_new_file_path: string
+          p_new_role: string
+        }
+        Returns: boolean
+      }
       request_activity_certificate: {
         Args: { p_registration_code: string; p_request_token: string }
         Returns: Json

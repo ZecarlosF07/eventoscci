@@ -1,11 +1,16 @@
 import { z } from "zod";
 
-import { CERTIFICATE_FULL_NAME_MAX_LENGTH } from "@/features/certificates/constants/certificate.constants";
+import { CERTIFICATE_FULL_NAME_MAX_LENGTH, SPEAKER_CERTIFICATE_ROLE_MAX_LENGTH } from "@/features/certificates/constants/certificate.constants";
+
+export const speakerCertificateRoleSchema = z.string().trim().min(2, "Indica el rol del ponente.")
+  .max(SPEAKER_CERTIFICATE_ROLE_MAX_LENGTH, `El rol no puede superar ${SPEAKER_CERTIFICATE_ROLE_MAX_LENGTH} caracteres.`)
+  .refine((value) => !Array.from(value).some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127),
+    "Ingresa el rol en una sola línea.");
 
 export const speakerCertificateRecipientSchema = z.object({
   fullName: z.string().trim().min(2, "Ingresa el nombre completo para el certificado.")
     .max(CERTIFICATE_FULL_NAME_MAX_LENGTH, `El nombre no puede superar ${CERTIFICATE_FULL_NAME_MAX_LENGTH} caracteres.`).optional(),
-  role: z.string().trim().min(2, "Indica el rol del ponente.").max(120, "El rol no puede superar 120 caracteres."),
+  role: speakerCertificateRoleSchema,
   speakerId: z.uuid(),
 });
 

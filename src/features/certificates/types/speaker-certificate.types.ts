@@ -80,6 +80,25 @@ export interface SpeakerCertificateActionsProps {
   readOnly: boolean;
 }
 
+export interface SpeakerCertificateRoleEditorProps {
+  activityId: string;
+  certificateId: string;
+  disabled: boolean;
+  filePath: string;
+  role: string;
+}
+
+export interface SpeakerCertificateRoleState {
+  success: boolean;
+  message: string;
+}
+
+export interface SpeakerCertificateRoleChange {
+  activityId: string;
+  expectedFilePath: string;
+  role: string;
+}
+
 export interface SpeakerCertificateNameFieldProps {
   disabled: boolean;
   editable: boolean;
