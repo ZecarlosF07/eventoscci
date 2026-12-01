@@ -26,7 +26,7 @@ import { SpeakerProfileEditor } from "./SpeakerProfileEditor";
 
 const INITIAL_STATE: SpeakerCertificateIssueState = {};
 
-export function SpeakerCertificateTable({ activityId, candidates, templates, readOnly = false }: SpeakerCertificateTableProps) {
+export function SpeakerCertificateTable({ activityId, canEditSharedProfiles = false, candidates, templates, readOnly = false }: SpeakerCertificateTableProps) {
   const [feedback, setFeedback] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -101,7 +101,7 @@ export function SpeakerCertificateTable({ activityId, candidates, templates, rea
           return <tr className="grid grid-cols-[44px_minmax(0,1fr)] p-3 md:table-row md:p-0" key={candidate.speakerId}>
             <td className="block md:table-cell md:px-4 md:py-4"><label className="grid min-h-11 min-w-11 place-items-center"><input aria-label={`Seleccionar a ${candidate.firstNames} ${candidate.lastNames}`} checked={selectedForEmission.includes(candidate.speakerId)} disabled={!selectable.includes(candidate) || pending} onChange={() => toggle(candidate.speakerId)} type="checkbox" /></label></td>
             <td className="block p-2 md:table-cell md:px-4 md:py-4"><div className="flex items-center gap-3">{imageUrl ? <Image alt="" className="size-12 shrink-0 rounded-xl object-cover" height={48} src={imageUrl} width={48} /> : <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-xl bg-cci-950 font-bold text-cci-lime">{candidate.firstNames[0]}{candidate.lastNames[0]}</span>}<div className="min-w-0 flex-1"><SpeakerCertificateNameField disabled={pending} editable={!readOnly && !candidate.certificateId} onChange={(name) => setNames((current) => ({ ...current, [candidate.speakerId]: name }))} speakerId={candidate.speakerId} value={certificateNames[candidate.speakerId]} /><p className="text-xs text-slate-600">{candidate.organization || "Sin organización"}</p></div></div></td>
-            <td className="col-span-2 block p-2 md:table-cell md:px-4 md:py-4"><span className="mb-1 block text-xs text-slate-600 md:hidden">Datos del ponente</span><SpeakerProfileEditor activityId={activityId} candidate={candidate} disabled={readOnly || pending} /></td>
+            <td className="col-span-2 block p-2 md:table-cell md:px-4 md:py-4"><span className="mb-1 block text-xs text-slate-600 md:hidden">Datos del ponente</span><SpeakerProfileEditor activityId={activityId} candidate={candidate} disabled={readOnly || pending || !canEditSharedProfiles} /></td>
             <td className="col-span-2 block p-2 md:table-cell md:px-4 md:py-4">
               <span className="mb-1 block text-xs text-slate-600 md:hidden">Rol en certificado</span>
               {candidate.certificateId ? (

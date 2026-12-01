@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { ActivityAdminDetail } from "@/features/activities/types/activity.types";
+import { getActivityAccess } from "@/features/auth/services/activity-scope";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const ADMIN_ACTIVITY_DETAIL_SELECT = `
@@ -21,6 +22,7 @@ const ADMIN_ACTIVITY_DETAIL_SELECT = `
 export async function getAdminActivityById(
   id: string,
 ): Promise<ActivityAdminDetail | null> {
+  if (!await getActivityAccess(id)) return null;
   const client = await createServerSupabaseClient();
   const [activityResult, accessResult] = await Promise.all([
     client

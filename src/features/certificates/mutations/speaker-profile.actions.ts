@@ -1,13 +1,13 @@
 "use server";
 
-import { requireAdmin } from "@/features/auth/services/admin-session";
+import { requireAdministrator } from "@/features/auth/services/admin-session";
 import { getAdminCatalogRecord } from "@/features/catalogs/queries/get-admin-catalog";
 import { getSpeakerProfileScopeError } from "@/features/certificates/services/get-speaker-profile-scope";
 import type { SpeakerProfileLoadResult } from "@/features/certificates/types/speaker-profile.types";
 import { logSupabaseError } from "@/lib/supabase/supabase-error";
 
 export async function getSpeakerProfileForCertificatesAction(activityId: string, speakerId: string): Promise<SpeakerProfileLoadResult> {
-  await requireAdmin();
+  await requireAdministrator();
   const scopeError = await getSpeakerProfileScopeError(activityId, speakerId);
   if (scopeError) return { message: scopeError };
   try {

@@ -8,6 +8,7 @@ import { BillingWorkspaceTabs } from "@/features/billing/components/BillingWorks
 import { Pagination } from "@/components/molecules/Pagination";
 import { FilterResults } from "@/features/admin-filters/components/FilterWorkspace";
 import { FilterExportLink } from "@/features/admin-filters/components/FilterWorkspace";
+import { requireActivityAccess } from "@/features/auth/services/activity-scope";
 import { ActivityPaymentFilters } from "@/features/participation/components/ActivityPaymentFilters/ActivityPaymentFilters";
 import { ActivityPaymentList } from "@/features/participation/components/ActivityPaymentList/ActivityPaymentList";
 import { CertificatePayments } from "@/features/participation/components/CertificatePayments/CertificatePayments";
@@ -22,6 +23,7 @@ import { firstPaymentValue, parsePaymentFilters, paymentFilterParams, paymentWor
 export default async function ActivityPaymentsPage({ params, searchParams }: ActivityPaymentsPageProps) {
   const { activityId } = await params;
   if (!z.uuid().safeParse(activityId).success) notFound();
+  await requireActivityAccess(activityId);
   const query = await searchParams;
   if (firstPaymentValue(query.vista) === "comprobantes") return <BillingWorkspace activityId={activityId} query={query} />;
   let filters = parsePaymentFilters(query);

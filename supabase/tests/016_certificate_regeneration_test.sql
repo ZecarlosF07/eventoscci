@@ -66,6 +66,7 @@ values (
   'certificate16.contact@example.test'
 );
 
+insert into public.internal_contact_accounts(contact_id,user_id) values ('79000000-0000-4000-8000-000000000004','89000000-0000-4000-8000-000000000002');
 insert into public.activities (
   id, venue_id, contact_id, type, title, slug, description, modality, is_free, status, published_at
 ) values

@@ -31,6 +31,7 @@ const INITIAL_STATE: ActivityFormState = {};
 
 export function ActivityForm({
   activity,
+  canReassignContact,
   categories,
   contacts,
   speakers,
@@ -110,7 +111,7 @@ export function ActivityForm({
 
       <ActivityFormSection title="Expositores">
         {error("speakers") ? <p className="text-sm font-medium text-rose-700">{error("speakers")}</p> : null}
-        <ActivitySpeakerFields initialSpeakers={selectedSpeakers} speakers={speakers} />
+        <ActivitySpeakerFields allowNewSpeakerPhoto={canReassignContact} initialSpeakers={selectedSpeakers} speakers={speakers} />
       </ActivityFormSection>
 
       <ActivityFormSection description="Define quién puede participar, si tiene costo y cuántas plazas hay." title="Participación y cupos">
@@ -131,7 +132,11 @@ export function ActivityForm({
         <div className="grid gap-5 md:grid-cols-2">
           <FormField label="Apertura de inscripción" name="registration_open_at"><Input defaultValue={formatDateTimeLocal(activity?.registration_open_at ?? null)} id="registration_open_at" name="registration_open_at" type="datetime-local" /></FormField>
           <FormField error={error("registration_close_at")} label="Cierre de inscripción" name="registration_close_at"><Input defaultValue={formatDateTimeLocal(activity?.registration_close_at ?? null)} id="registration_close_at" name="registration_close_at" type="datetime-local" /></FormField>
-          <CatalogSelect defaultValue={activity?.contact_id ?? contacts.find((contact) => contact.is_default)?.id ?? ""} error={error("contact_id")} kind="contacts" label="Contacto de atención" name="contact_id" options={contacts.map((contact) => ({ description: `${contact.contact_name} · ${contact.whatsapp_phone}`, id: contact.id, label: contact.label }))} required={status === "published"} />
+          {!canReassignContact && activity ? <div className="space-y-1 text-sm">
+            <p className="font-semibold">Contacto de atención</p>
+            <p>{activity.contact?.contact_name ?? "Contacto asignado"}</p>
+            <input name="contact_id" type="hidden" value={activity.contact_id ?? ""} />
+          </div> : <CatalogSelect allowCreate={canReassignContact} defaultValue={activity?.contact_id ?? (contacts.length === 1 ? contacts[0]?.id : contacts.find((contact) => contact.is_default)?.id) ?? ""} error={error("contact_id")} kind="contacts" label="Contacto de atención" name="contact_id" options={contacts.map((contact) => ({ description: `${contact.contact_name} · ${contact.whatsapp_phone}`, id: contact.id, label: contact.label }))} required={!canReassignContact || status === "published"} />}
         </div>
         <ActivityRegistrationPauseField checked={registrationsPaused} onChange={setRegistrationsPaused} visible={Boolean(activity && status === "published")} />
         <FormField label="Información adicional" name="additional_info"><Textarea defaultValue={activity?.additional_info ?? ""} id="additional_info" name="additional_info" /></FormField>

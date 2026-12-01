@@ -39,10 +39,11 @@ export async function syncActivityMediaWithClient(
       movedPaths.push(path);
       programPaths.push(path);
     }
-    const updateResult = await client.from("activities").update({
-      ...(bannerPath ? { banner_path: bannerPath } : {}),
-      program_image_paths: [...retainedPaths, ...programPaths],
-    }).eq("id", activityId);
+    const updateResult = await client.rpc("update_internal_activity_media", {
+      p_activity_id: activityId,
+      p_banner: bannerPath,
+      p_program: [...retainedPaths, ...programPaths],
+    });
     if (updateResult.error) throw new Error("La actividad se guardó, pero las imágenes no pudieron asociarse.", { cause: updateResult.error });
   } catch (uploadError) {
     const cleanupPaths = [...stagedPaths, ...movedPaths];

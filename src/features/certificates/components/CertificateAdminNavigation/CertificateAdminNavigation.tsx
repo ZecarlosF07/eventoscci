@@ -43,7 +43,7 @@ const AUDIT_ITEMS: CertificateNavigationItem[] = [
 
 export function CertificateAdminNavigation({ canViewAudit }: CertificateAdminNavigationProps) {
   const pathname = usePathname();
-  const items = canViewAudit ? [...PRIMARY_ITEMS, ...AUDIT_ITEMS] : PRIMARY_ITEMS;
+  const items = canViewAudit ? [...PRIMARY_ITEMS, ...AUDIT_ITEMS] : PRIMARY_ITEMS.filter((item) => item.href !== ROUTES.adminCertificateTemplates);
 
   return (
     <nav aria-label="Secciones de certificados" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

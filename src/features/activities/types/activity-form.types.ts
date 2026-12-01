@@ -78,6 +78,7 @@ export interface ActivityFormState {
 
 export interface ActivityFormProps {
   activity?: ActivityAdminDetail;
+  canReassignContact: boolean;
   contacts: ActivityContactSummary[];
   categories: Array<{ id: string; name: string }>;
   speakers: SpeakerSummary[];

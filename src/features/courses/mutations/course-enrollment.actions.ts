@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { ROUTES } from "@/constants/routes";
 import { requireActiveAccount } from "@/features/auth/services/account-guards";
-import { requireAdmin } from "@/features/auth/services/admin-session";
+import { requireAdministrator } from "@/features/auth/services/admin-session";
 import {
   enrollFreeCourseSchema,
   grantCourseAccessSchema,
@@ -30,7 +30,7 @@ export async function enrollFreeCourseAction(courseId: string): Promise<void> {
 }
 
 export async function grantCourseAccessAction(formData: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdministrator();
   const priceValue = String(formData.get("price_snapshot") ?? "").trim();
   const parsed = grantCourseAccessSchema.parse({
     courseId: String(formData.get("course_id") ?? ""),
@@ -50,7 +50,7 @@ export async function grantCourseAccessAction(formData: FormData): Promise<void>
 }
 
 export async function revokeCourseAccessAction(formData: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdministrator();
   const parsed = revokeCourseAccessSchema.parse({
     courseId: String(formData.get("course_id") ?? ""),
     enrollmentId: String(formData.get("enrollment_id") ?? ""),

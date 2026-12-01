@@ -17,6 +17,9 @@ insert into public.user_accounts(user_id,person_id,role) values
 insert into public.activities(id,type,title,slug,description,modality,is_free,status,capacity) values
  ('46000000-0000-4000-8000-000000000021','training','Reactivación virtual','reactivacion-46-virtual','Prueba','virtual',true,'draft',2),
  ('46000000-0000-4000-8000-000000000022','training','Reactivación pagada','reactivacion-46-pagada','Prueba','in_person',false,'draft',null);
+insert into public.activity_contacts(id,label,contact_name,whatsapp_phone) values ('46000000-0000-4000-8000-000000000099','Contacto operativo H17','Responsable de prueba','949000099');
+insert into public.internal_contact_accounts(contact_id,user_id) values ('46000000-0000-4000-8000-000000000099','46000000-0000-4000-8000-000000000002');
+update public.activities set contact_id='46000000-0000-4000-8000-000000000099' where id in ('46000000-0000-4000-8000-000000000021', '46000000-0000-4000-8000-000000000022');
 insert into public.activity_virtual_access(activity_id,virtual_url)
 values ('46000000-0000-4000-8000-000000000021','https://example.test/virtual-46');
 insert into public.activity_dates(activity_id,starts_at,ends_at)

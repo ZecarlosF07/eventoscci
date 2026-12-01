@@ -17,6 +17,7 @@ export const ROUTES = {
   adminRegistrations: "/admin/inscripciones",
   adminRegistrationSuggestions: "/admin/inscripciones/sugerencias",
   adminTrainings: "/admin/actividades/capacitaciones",
+  adminUsers: "/admin/usuarios",
   authCallback: "/auth/callback",
   authConfirm: "/auth/confirm",
   campus: "/campus",

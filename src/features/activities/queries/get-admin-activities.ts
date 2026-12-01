@@ -5,6 +5,8 @@ import type {
   ActivityAdminFilters,
   ActivityAdminPage,
 } from "@/features/activities/types/activity.types";
+import { getInternalActivityContacts } from "@/features/auth/services/activity-scope";
+import { requireAdmin } from "@/features/auth/services/admin-session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { escapePostgrestSearch } from "@/utils/postgrest-search";
 
@@ -21,6 +23,9 @@ const ADMIN_ACTIVITY_SELECT = `
 export async function getAdminActivities(
   filters: ActivityAdminFilters,
 ): Promise<ActivityAdminPage> {
+  const account = await requireAdmin();
+  const contactIds = account.role === "operator" ? (await getInternalActivityContacts()).map(({ id }) => id) : null;
+  if (contactIds?.length === 0) return { activities: [], archivedTotal: 0, page: 1, pageCount: 1, total: 0 };
   const client = await createServerSupabaseClient();
   const from = (filters.page - 1) * ACTIVITY_PAGE_SIZE;
   const to = from + ACTIVITY_PAGE_SIZE - 1;
@@ -39,6 +44,10 @@ export async function getAdminActivities(
     .eq("type", filters.type)
     .eq("status", "archived")
     .is("deleted_at", null);
+  if (contactIds) {
+    query.in("contact_id", contactIds);
+    archivedCountQuery.in("contact_id", contactIds);
+  }
 
   query = filters.view === "archived"
     ? query.eq("status", "archived")

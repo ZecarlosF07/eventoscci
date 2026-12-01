@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { ROUTES } from "@/constants/routes";
-import { requireAdmin } from "@/features/auth/services/admin-session";
+import { requireAdministrator } from "@/features/auth/services/admin-session";
 import { storeTemplateAsset } from "@/features/certificates/services/certificate-template-assets";
 import { readCertificateTemplateDraft, renderCertificateDraft } from "@/features/certificates/services/read-certificate-template-draft";
 import type { CertificateTemplateFormState } from "@/features/certificates/types/certificate.types";
@@ -21,7 +21,7 @@ const templateErrors = {
 };
 
 export async function saveCertificateTemplateAction(formData: FormData): Promise<CertificateTemplateFormState> {
-  if ((await requireAdmin()).role !== "administrator") return { message: "Solo un administrador puede guardar modelos." };
+  if ((await requireAdministrator()).role !== "administrator") return { message: "Solo un administrador puede guardar modelos." };
   const client = await createServerSupabaseClient();
   try {
     const draft = await readCertificateTemplateDraft(client, formData);
@@ -59,7 +59,7 @@ export async function saveCertificateTemplateAction(formData: FormData): Promise
 }
 
 export async function deleteCertificateTemplateAction(templateId: string): Promise<CertificateTemplateFormState> {
-  if ((await requireAdmin()).role !== "administrator") return { message: "Solo un administrador puede retirar modelos." };
+  if ((await requireAdministrator()).role !== "administrator") return { message: "Solo un administrador puede retirar modelos." };
   if (!z.uuid().safeParse(templateId).success) return { message: "Modelo inválido." };
   const client = await createServerSupabaseClient();
   const { error } = await client.rpc("retire_certificate_template", { p_template_id: templateId });

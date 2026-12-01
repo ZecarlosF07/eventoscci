@@ -18,7 +18,7 @@ Administrador completo crea o reactiva la cuenta y vincula sus contactos
 
 El rol existente `administrator` será **Administrador completo**; `operator` será **Responsable de actividades**. Las cuentas `operator` actuales pasarán al alcance limitado cuando se implemente este hito: no conservarán por compatibilidad el acceso operativo global descrito en el Hito 11. Visitantes, estudiantes y reglas comerciales de los Hitos 15 y 16 no cambian.
 
-Este documento define una **implementación futura**. Su creación no habilita cuentas, no modifica permisos vigentes y no aplica migraciones.
+La implementación está en el repositorio y las dos migraciones están aplicadas en la base de datos vinculada. La publicación del frontend y la verificación autenticada siguen pendientes; la evidencia se registra por separado en la matriz de aceptación.
 
 ---
 
@@ -52,7 +52,7 @@ Crear una relación **privada** entre `activity_contacts` y `user_accounts`, con
 
 El primer vínculo podrá establecerse para contactos existentes sin cuenta vinculada. Una vez que un contacto vinculado se haya utilizado en una actividad, su vínculo no podrá sustituirse ni eliminarse, tampoco tras la desactivación de la cuenta. Las reasignaciones modificarán `activities.contact_id` de las actividades seleccionadas y registrarán actividad, contactos y cuentas anteriores y nuevos; no cambiarán masivamente la cuenta del contacto. Los contactos y vínculos de las demás actividades, incluidas las históricas, se conservarán.
 
-En la migración inicial y al crear una cuenta interna, vincular automáticamente contactos existentes solo si `lower(trim(contact.email))` coincide con el correo de **una única cuenta interna activa**. No usar coincidencias aproximadas. Contactos sin correo, con coincidencia ambigua o asociados a otra cuenta permanecerán sin vínculo nuevo y se presentarán al administrador para revisión manual. No sobrescribir un vínculo explícito. Cambios posteriores de correo no transferirán permisos de forma automática.
+En la migración inicial y al crear una cuenta interna, vincular automáticamente contactos existentes solo si `lower(trim(contact.email))` coincide con el **correo de acceso en Supabase Auth** de una única cuenta interna activa. Contactos sin correo, con coincidencia ambigua o asociados a otra cuenta permanecerán sin vínculo nuevo y se presentarán al administrador para revisión manual. Los vínculos explícitos se conservan. Cambios posteriores de correo no transferirán permisos de forma automática.
 
 Reutilizar una fila de `people` por documento cuando corresponda y no tenga una cuenta existente, sin sobrescribir silenciosamente datos de inscripciones previas. Mostrar la identidad encontrada para confirmación administrativa; rechazar documentos o correos en conflicto y cuentas `student` existentes, aunque estén desactivadas. Si existe una cuenta interna desactivada, el alta ofrecerá **reactivar esa misma cuenta**, revisar su rol y restablecer su contraseña; conservará identidad, identificador de Auth, contactos, historial y auditoría. Una cuenta interna activa dirigirá a su ficha. No crear una segunda cuenta para la misma identidad ni convertir cuentas del Campus mediante este flujo.
 
@@ -98,7 +98,7 @@ Revisar y ajustar RLS, permisos y RPC de actividades, fechas, expositores, perso
 
 La lectura contextual de una persona no habilitará su modificación por `operator`. Reservar al administrador completo las correcciones administrativas de `people`, tanto por formulario como por RPC y escritura directa; la autorización de una inscripción propia no se propagará a la ficha común ni a los registros ajenos de esa persona.
 
-Cada página administrativa, Server Action y Route Handler invocado por una persona, incluidas las operaciones que usen `service_role`, volverá a verificar identidad, rol y pertenencia a la actividad antes de consultar o mutar datos. Las RPC antiguas y enlaces directos tampoco podrán eludir esta comprobación. Los procesos automáticos existentes autenticarán su identidad de servicio mediante sus mecanismos actuales y conservarán únicamente los privilegios necesarios; no dependerán de una sesión humana ni habilitarán el acceso global del responsable. `user_accounts` no dará al responsable un listado de otros usuarios internos. Mantener separadas las políticas de lectura pública necesarias para el portal y el acceso interno sensible.
+Las páginas, Server Actions y Route Handlers administrativos vuelven a verificar identidad, rol y pertenencia a la actividad antes de consultar o mutar datos, también cuando usan `service_role`. Las RPC antiguas y enlaces directos están sujetos a ese permiso. Los procesos automáticos autentican su identidad de servicio y conservan los privilegios necesarios. El registro público y las descargas públicas mediante token conservan sus propias validaciones. El responsable solo puede leer su propia cuenta en `user_accounts`.
 
 Restringir Storage: cargas temporales de imágenes asociadas a quien las sube, archivos definitivos ligados a una actividad autorizada y certificados accesibles únicamente por las rutas y permisos existentes. No permitir que un responsable mueva, sustituya o elimine archivos de otra actividad cambiando una ruta. La entrega automática de notificaciones conservará los privilegios del servicio, pero el responsable no obtendrá acceso al buzón global.
 
@@ -106,15 +106,15 @@ La creación y el restablecimiento de credenciales usarán exclusivamente códig
 
 ---
 
-# 7. Compatibilidad y despliegue futuro
+# 7. Compatibilidad y despliegue
 
 La migración de permisos cambia deliberadamente el alcance de las cuentas `operator` preexistentes. Antes de activarla, inventariar dichas cuentas y los contactos sin vínculo, asegurar al menos un administrador completo activo y completar las asignaciones necesarias. Coordinar la migración restrictiva y el frontend para no dejar una ventana en que la nueva interfaz o las rutas antiguas concedan acceso global. No alterar datos históricos, precios, cupos, pases gratuitos, pagos, certificados ni la visibilidad pública de actividades.
 
-Crear las migraciones en `supabase/migrations`, con RLS y permisos mínimos para toda tabla o función nueva y pruebas SQL transaccionales. Revisar `supabase db push --linked --dry-run`, aplicar sin seeds, regenerar tipos con `yarn types:db:linked` y comprobar el estado posterior. Este hito documental **no ejecuta** esos pasos.
+Las migraciones `202612010001_internal_user_management.sql` y `202612010002_internal_activity_scope.sql` incorporan las cuentas internas, los vínculos y la restricción por actividad. Revisar `supabase db push --linked --dry-run`, aplicar sin seeds, regenerar tipos con `yarn types:db:linked` y comprobar el estado posterior. Publicar el frontend compatible en la misma ventana de despliegue y verificar dos responsables con actividades distintas y un administrador completo. Confirmar las asignaciones de operadores existentes antes de activar el acceso limitado.
 
 ---
 
-# 8. Pruebas y aceptación de la implementación futura
+# 8. Pruebas y aceptación
 
 - Dos responsables con contactos y actividades distintos: cada uno crea una actividad propia, gestiona solo sus inscripciones, pagos, asistencia y certificados; el administrador completo ve ambas. Probar evento, capacitación, borrador, no listado, finalizado y actividad sin fecha.
 - Intentar acceder a una actividad ajena por menú, enlace guardado, ID cambiado en URL, Route Handler, RPC, vista, exportación Excel y ruta de Storage. Confirmar ausencia de datos ajenos también en búsqueda, conteos, paginación y métricas.

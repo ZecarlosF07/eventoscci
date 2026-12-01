@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { ROUTES } from "@/constants/routes";
+import { isAdministratorRoute } from "@/features/auth/utils/admin-route-scope";
 import { redirectWithSupabaseCookies } from "@/features/auth/utils/proxy-redirect";
 import { getEventHistoryProxyResponse } from "@/features/seo/services/event-history-proxy";
 import { refreshSupabaseSession } from "@/lib/supabase/proxy";
@@ -32,6 +33,9 @@ export async function proxy(request: NextRequest) {
   }
   if (isAdminRoute && accountAccess.role === "student") {
     return redirectWithSupabaseCookies(request, response, ROUTES.campus);
+  }
+  if (accountAccess.role === "operator" && isAdministratorRoute(pathname)) {
+    return redirectWithSupabaseCookies(request, response, ROUTES.admin);
   }
 
   return response;

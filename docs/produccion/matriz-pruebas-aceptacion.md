@@ -90,7 +90,7 @@ Para cambiar un caso a **APROBADO** faltan las comprobaciones específicas de in
 
 ## Hito 17 — Usuarios internos y actividades a cargo
 
-Hito documental posterior al Hito 16. **No se han implementado permisos nuevos ni creado usuarios mediante este hito.** Las cuentas `operator` conservan el alcance vigente del Hito 11 hasta la futura migración; no interpretar el diseño de la interfaz como una barrera de seguridad. Los escenarios operativos usarán al menos un `administrator` activo y dos responsables con contactos diferenciados; los casos sin contacto, con contacto compartido entre actividades o con cuenta desactivada prepararán expresamente esas variantes. El cierre documental de reglas del 30/09/2026 no constituye evidencia de implementación ni cambia los estados de pruebas anteriores.
+Implementación en el repositorio, pendiente de aplicar las migraciones en el proyecto vinculado y probar el panel autenticado. Los escenarios operativos requieren al menos un `administrator` activo y dos responsables con contactos diferenciados. La evidencia automatizada local se documenta debajo de la tabla.
 
 | Caso | Recorrido y resultado exigido | Evidencia prevista | Estado |
 |---|---|---|---|
@@ -115,6 +115,12 @@ Hito documental posterior al Hito 16. **No se han implementado permisos nuevos n
 | H17-19 — Definición de vigente | incluir borrador con fecha pasada, actividad sin sesiones no eliminadas y publicada próxima/en curso hasta el fin de la última sesión; probar varias sesiones, fin exacto, no listada y fin ausente con medianoche del día siguiente en Lima; servidor y PostgreSQL coinciden | SQL de fechas, unitarias y panel | NO EJECUTADO |
 | H17-20 — Histórico con pendientes | actividad terminada con cobros o tanda de certificados pendiente no impide desactivar su responsable ni exige reasignarse; mantener contacto y vínculo históricos; administrador completo puede finalizar su gestión | SQL, pagos, certificados y panel | NO EJECUTADO |
 | H17-21 — Cuenta, identidad y contacto habilitados | contacto sin vínculo, inactivo o eliminado, cuenta inactiva o eliminada e identidad eliminada no conceden acceso a `operator`; aplicar el mismo criterio en interfaz, servidor, consultas y PostgreSQL sin bloquear al administrador completo habilitado | SQL/RLS, acciones y rutas directas | NO EJECUTADO |
+
+Pruebas locales del 01/12/2026. La suite 049 verificó 42 aserciones de autorización, asignación, reactivación, contactos, auditoría y rutas de archivos en PostgreSQL embebido con esquemas de Auth y Storage de prueba. Las regresiones 011, 016, 022, 025, 027 (pases), 030, 040, 043, 044, 045, 046, 047 y 048 sumaron 448 aserciones. Pasaron 294 pruebas unitarias, dos pruebas de integración de imágenes, `yarn lint` y `yarn typecheck`. Quedan pendientes el recorrido autenticado con Supabase Auth real, la prueba visual a 390/768/1440 px y la verificación de concurrencia con sesiones independientes.
+
+La compilación de producción completó las 62 páginas con `yarn build --webpack` usando respuestas de prueba para Google Fonts y para las lecturas públicas de Supabase durante el prerender. La compilación con servicios reales no se verificó por restricciones de red del entorno.
+
+Base vinculada (01/12/2026): el dry-run mostró solo `202612010001` y `202612010002`. El inventario previo confirmó un administrador completo activo, ningún responsable activo y cuatro contactos activos sin coincidencia única. Se aplicaron ambas migraciones sin seeds; el dry-run posterior confirmó que la base no tiene migraciones pendientes. Los tipos se regeneraron desde el esquema vinculado. No se publicó el frontend, no se crearon cuentas y no se cambiaron contraseñas.
 
 ## Participación — Pagos por actividad (28/09/2026)
 

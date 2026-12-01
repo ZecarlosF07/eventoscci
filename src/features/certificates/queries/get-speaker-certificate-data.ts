@@ -1,4 +1,6 @@
 import "server-only";
+
+import { getActivityAccess } from "@/features/auth/services/activity-scope";
 import { templatesForRecipient } from "@/features/certificates/utils/certificate-template-audience";
 
 import { z } from "zod";
@@ -15,6 +17,7 @@ export async function getSpeakerCertificateData(
   activityId: string,
 ): Promise<SpeakerCertificateActivityData | null> {
   if (!z.uuid().safeParse(activityId).success) return null;
+  if (!await getActivityAccess(activityId)) return null;
   const client = await createServerSupabaseClient();
   const [activityResult, candidateResult, certificatesResult, templates] = await Promise.all([
     client.from("activities").select("id, title, type, status").eq("id", activityId)

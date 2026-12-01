@@ -7,12 +7,12 @@ import { deleteCourseContentSchema, materialMetadataSchema } from "@/features/co
 import { consumeStagedCourseMaterial } from "@/features/courses/services/consume-staged-course-material";
 import type { MaterialFormState, MaterialMetadataInput } from "@/features/courses/types/course-content.types";
 import { getAdminCourseMaterialsRoute } from "@/features/courses/utils/course-routes";
-import { requireAdmin } from "@/features/auth/services/admin-session";
+import { requireAdministrator } from "@/features/auth/services/admin-session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getSupabaseErrorMessage, logSupabaseError } from "@/lib/supabase/supabase-error";
 
 export async function saveMaterialMetadataAction(input: MaterialMetadataInput): Promise<MaterialFormState> {
-  await requireAdmin();
+  await requireAdministrator();
   const parsed = materialMetadataSchema.safeParse(input);
   if (!parsed.success) return { errors: parsed.error.flatten().fieldErrors };
   const client = await createServerSupabaseClient();
@@ -47,7 +47,7 @@ export async function saveMaterialAction(
   _previousState: MaterialFormState,
   formData: FormData,
 ): Promise<MaterialFormState> {
-  await requireAdmin();
+  await requireAdministrator();
   const courseId = String(formData.get("course_id") ?? "");
   const materialId = String(formData.get("material_id") ?? "");
   const materialType = String(formData.get("material_type") ?? "external_link") as MaterialMetadataInput["materialType"];
@@ -97,7 +97,7 @@ export async function saveMaterialAction(
 }
 
 export async function deleteMaterialAction(courseId: string, id: string): Promise<void> {
-  const account = await requireAdmin();
+  const account = await requireAdministrator();
   const parsed = deleteCourseContentSchema.parse({ courseId, id });
   const client = await createServerSupabaseClient();
   const { data, error: readError } = await client.from("course_materials")

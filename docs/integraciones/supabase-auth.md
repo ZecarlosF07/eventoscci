@@ -52,3 +52,9 @@ Si cualquier paso falla, también se revierte la creación de `auth.users`.
 - El formulario administrativo rechaza cuentas `student` con un mensaje genérico.
 - Conocer la URL no concede acceso: Proxy realiza una comprobación temprana y cada layout, Server Action, Route Handler, RPC y política RLS vuelve a validar el rol.
 - Las cuentas `operator` y `administrator` se aprovisionan de forma interna; el registro público continúa creando exclusivamente `student`.
+
+## Gestión de usuarios internos (Hito 17)
+
+Con el frontend y las migraciones del Hito 17 activos, un administrador completo puede abrir **Usuarios → cuenta → Restablecer contraseña** y confirmar la clave nueva. Esto actualiza la cuenta de Supabase Auth mediante la API administrativa en el servidor. La auditoría registra quién solicitó el cambio, la cuenta afectada y el resultado, sin almacenar la clave. Para restablecer la contraseña propia se sigue el mismo recorrido, abriendo la propia ficha.
+
+El alta prefiere la misma identidad institucional por tipo y número de documento. Si hay una cuenta interna desactivada, se abre su ficha para revisar el rol, restablecer la contraseña y reactivar el acceso. La recuperación pública por correo conserva su configuración independiente. El módulo no requiere SMTP para el restablecimiento administrativo.

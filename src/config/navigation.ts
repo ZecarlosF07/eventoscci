@@ -19,7 +19,14 @@ export const ADMIN_NAVIGATION: NavigationItem[] = [
   { href: ROUTES.adminParticipants, label: "Directorio" },
   { href: ROUTES.adminCertificates, label: "Certificados" },
   { href: ROUTES.adminNotifications, label: "Notificaciones" },
+  { href: ROUTES.adminUsers, label: "Usuarios" },
 ];
+
+const RESPONSIBLE_DESTINATIONS = new Set<string>([
+  ROUTES.admin, ROUTES.adminEvents, ROUTES.adminTrainings, ROUTES.adminRegistrations, ROUTES.adminCertificates,
+]);
+
+export const RESPONSIBLE_NAVIGATION = ADMIN_NAVIGATION.filter(({ href }) => RESPONSIBLE_DESTINATIONS.has(href));
 
 export const CAMPUS_NAVIGATION: NavigationItem[] = [
   { href: ROUTES.campus, label: "Inicio" },

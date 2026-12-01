@@ -30,5 +30,9 @@ source = source.replace(
   /(get_speaker_document_context: \{[\s\S]*?document_number: )string/,
   "$1string | null",
 );
+source = source.replace(
+  /(update_internal_activity_media: \{[\s\S]*?p_banner: )string/,
+  "$1string | null",
+);
 
 writeFileSync(path, source);

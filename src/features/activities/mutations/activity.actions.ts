@@ -103,6 +103,7 @@ export async function saveActivityAction(
           "activity_speakers_speaker_id_fkey": "Uno de los expositores ya no está disponible. Actualiza la página y vuelve a seleccionarlo.",
           "activities_category_id_fkey": "La categoría seleccionada ya no está disponible. Actualiza la página y vuelve a seleccionarla.",
           "activities_contact_id_fkey": "El contacto seleccionado ya no está disponible. Actualiza la página y vuelve a seleccionarlo.",
+          "INACTIVE_ACTIVITY_RESPONSIBLE": "Selecciona un contacto vinculado a una cuenta interna activa para reasignar esta actividad.",
           "activities_venue_id_fkey": "El lugar seleccionado ya no está disponible. Actualiza la página y vuelve a seleccionarlo.",
           "activities_maps_embed_url_valid": "La URL del mapa no corresponde a una inserción válida de Google Maps.",
           "activities_published_venue_required": "Selecciona un lugar activo antes de publicar una actividad presencial o híbrida.",

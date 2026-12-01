@@ -13,7 +13,7 @@ import type { CourseStatus } from "@/features/courses/types/course.types";
 import { parseCourseFormData } from "@/features/courses/utils/course-form-data";
 import { getAdminCourseRoute } from "@/features/courses/utils/course-routes";
 import { createContentSlug } from "@/features/activities/utils/slugify";
-import { requireAdmin } from "@/features/auth/services/admin-session";
+import { requireAdministrator } from "@/features/auth/services/admin-session";
 import { consumeStagedImage } from "@/features/media/services/consume-staged-image";
 import { invalidatePublicCourseContent } from "@/features/seo/services/invalidate-public-content";
 import type { Json } from "@/lib/supabase/database.types";
@@ -24,7 +24,7 @@ export async function saveCourseAction(
   previousState: CourseFormState,
   formData: FormData,
 ): Promise<CourseFormState> {
-  await requireAdmin();
+  await requireAdministrator();
   const input = parseCourseFormData(formData);
   const savedId = input.id || previousState.savedId;
   const parsed = courseFormSchema.safeParse(input);
@@ -94,7 +94,7 @@ export async function saveCourseAction(
 }
 
 export async function changeCourseStatusAction(courseId: string, status: CourseStatus): Promise<void> {
-  await requireAdmin();
+  await requireAdministrator();
   const parsed = courseStatusSchema.parse({ courseId, status });
   const client = await createServerSupabaseClient();
   const { error } = await client.rpc("set_course_status", {
@@ -108,7 +108,7 @@ export async function changeCourseStatusAction(courseId: string, status: CourseS
 }
 
 export async function deleteCourseAction(courseId: string): Promise<void> {
-  const account = await requireAdmin();
+  const account = await requireAdministrator();
   const client = await createServerSupabaseClient();
   const { error } = await client.from("courses").update({
     deleted_at: new Date().toISOString(),

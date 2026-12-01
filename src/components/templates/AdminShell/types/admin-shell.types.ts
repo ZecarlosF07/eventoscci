@@ -4,4 +4,5 @@ export interface AdminShellProps {
   children: ReactNode;
   email: string;
   name: string;
+  isAdministrator: boolean;
 }

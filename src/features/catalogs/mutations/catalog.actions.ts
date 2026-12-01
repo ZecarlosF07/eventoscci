@@ -18,7 +18,7 @@ import type {
   QuickCatalogResult,
 } from "@/features/catalogs/types/catalog.types";
 import { slugify } from "@/features/activities/utils/slugify";
-import { requireAdmin } from "@/features/auth/services/admin-session";
+import { requireAdmin, requireAdministrator } from "@/features/auth/services/admin-session";
 import { consumeStagedImage } from "@/features/media/services/consume-staged-image";
 import { SPEAKER_IMAGE_BUCKET } from "@/features/speakers/constants/speaker.constants";
 import { getSpeakerImageUrl } from "@/features/speakers/utils/speaker-image";
@@ -74,7 +74,8 @@ async function saveVenue(formData: FormData): Promise<CatalogOption> {
   if (!parsed.success) throw parsed.error;
   const client = await createServerSupabaseClient();
   const payload = { ...parsed.data, id: parsed.data.id || undefined, reference: parsed.data.reference || null };
-  const { data, error } = await client.from("venues").upsert(payload).select("id, name, address").single();
+  const table = client.from("venues");
+  const { data, error } = await (payload.id ? table.upsert(payload) : table.insert(payload)).select("id, name, address").single();
   if (error) throw error;
   return { description: data.address, id: data.id, label: data.name };
 }
@@ -117,12 +118,13 @@ async function saveCategory(formData: FormData): Promise<CatalogOption> {
     id: parsed.data.id || undefined,
     slug: slugify(parsed.data.slug || parsed.data.name),
   };
-  const { data, error } = await client.from("categories").upsert(payload).select("id, name, description").single();
+  const table = client.from("categories");
+  const { data, error } = await (payload.id ? table.upsert(payload) : table.insert(payload)).select("id, name, description").single();
   if (error) throw error;
   return { description: data.description ?? undefined, id: data.id, label: data.name };
 }
 
-async function saveSpeaker(formData: FormData): Promise<CatalogOption> {
+async function saveSpeaker(formData: FormData, scoped = false): Promise<CatalogOption> {
   const parsed = speakerSchema.safeParse({
     ...commonInput(formData),
     document_number: text(formData, "document_number"),
@@ -156,7 +158,9 @@ async function saveSpeaker(formData: FormData): Promise<CatalogOption> {
   };
   let speakerId = parsed.data.id;
   if (!speakerId) {
-    const created = await client.rpc("create_speaker_with_document", {
+    const created = scoped ? await client.rpc("create_internal_catalog_speaker", {
+      p_document: parsed.data.document_number, p_profile: speakerPayload,
+    }) : await client.rpc("create_speaker_with_document", {
       p_document_number: parsed.data.document_number, p_profile: speakerPayload,
     });
     if (created.error) throw created.error;
@@ -182,7 +186,7 @@ async function saveSpeaker(formData: FormData): Promise<CatalogOption> {
     }
   }
 
-  const { error: privateError } = await client.from("speaker_private_details").upsert({
+  const { error: privateError } = scoped ? { error: null } : await client.from("speaker_private_details").upsert({
     email: parsed.data.email || null,
     notes: parsed.data.notes || null,
     phone: parsed.data.phone || null,
@@ -198,16 +202,16 @@ async function saveSpeaker(formData: FormData): Promise<CatalogOption> {
   };
 }
 
-async function persistCatalog(kind: CatalogKind, formData: FormData): Promise<CatalogOption> {
+async function persistCatalog(kind: CatalogKind, formData: FormData, scoped = false): Promise<CatalogOption> {
   if (kind === "venues") return saveVenue(formData);
   if (kind === "contacts") return saveContact(formData);
   if (kind === "categories") return saveCategory(formData);
-  return saveSpeaker(formData);
+  return saveSpeaker(formData, scoped);
 }
 
-async function persistCatalogResult(kind: CatalogKind, formData: FormData): Promise<QuickCatalogResult> {
+async function persistCatalogResult(kind: CatalogKind, formData: FormData, scoped = false): Promise<QuickCatalogResult> {
   try {
-    const option = await persistCatalog(kind, formData);
+    const option = await persistCatalog(kind, formData, scoped);
     return { option, success: true };
   } catch (error) {
     if (error && typeof error === "object" && "flatten" in error) {
@@ -221,12 +225,18 @@ async function persistCatalogResult(kind: CatalogKind, formData: FormData): Prom
 }
 
 export async function quickCreateCatalogAction(formData: FormData): Promise<QuickCatalogResult> {
-  await requireAdmin();
-  return persistCatalogResult(text(formData, "kind") as CatalogKind, formData);
+  const actor = await requireAdmin();
+  const kind = text(formData, "kind");
+  if (kind !== "categories" && kind !== "venues" && kind !== "speakers" && kind !== "contacts") return { message: "El catálogo no está disponible." };
+  const scoped = actor.role === "operator";
+  if (scoped && (kind === "contacts" || text(formData, "id") || text(formData, "photo_staged_path"))) {
+    return { message: "Puedes crear lugares, categorías o ponentes sin fotografía desde el formulario de actividad." };
+  }
+  return persistCatalogResult(kind, formData, scoped);
 }
 
 export async function saveCatalogAction(_: QuickCatalogResult, formData: FormData): Promise<QuickCatalogResult> {
-  await requireAdmin();
+  await requireAdministrator();
   const kind = text(formData, "kind") as CatalogKind;
   const result = await persistCatalogResult(kind, formData);
   if (!result.success) return result;
@@ -238,7 +248,7 @@ export async function saveCatalogAction(_: QuickCatalogResult, formData: FormDat
 export async function saveSpeakerProfileFromCertificatesAction(
   activityId: string, speakerId: string, _: QuickCatalogResult, formData: FormData,
 ): Promise<QuickCatalogResult> {
-  await requireAdmin();
+  await requireAdministrator();
   const scopeError = await getSpeakerProfileScopeError(activityId, speakerId);
   if (scopeError) return { message: scopeError };
   if (text(formData, "id") !== speakerId) return { message: "El perfil seleccionado cambió. Actualiza la pantalla." };
@@ -253,7 +263,7 @@ export async function saveSpeakerProfileFromCertificatesAction(
 }
 
 export async function setCatalogActiveAction(kind: CatalogKind, id: string, isActive: boolean): Promise<void> {
-  await requireAdmin();
+  await requireAdministrator();
   const client = await createServerSupabaseClient();
   const table = kind === "venues" ? "venues" : kind === "contacts" ? "activity_contacts" : kind === "categories" ? "categories" : "speakers";
   const { error } = await client.from(table).update({ is_active: isActive }).eq("id", id).is("deleted_at", null);
@@ -263,7 +273,7 @@ export async function setCatalogActiveAction(kind: CatalogKind, id: string, isAc
 }
 
 export async function deleteUnusedCatalogAction(kind: CatalogKind, id: string): Promise<void> {
-  await requireAdmin();
+  await requireAdministrator();
   const items = await (await import("@/features/catalogs/queries/get-admin-catalog")).getAdminCatalogItems(kind);
   const item = items.find((candidate) => candidate.id === id);
   if (!item || item.usageCount > 0) throw new Error("Solo se pueden eliminar registros que todavía no están en uso.");

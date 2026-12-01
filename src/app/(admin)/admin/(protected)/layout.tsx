@@ -13,6 +13,6 @@ export default async function AdminLayout({
   const session = await requireAdmin();
 
   return (
-    <AdminShell email={session.email} name={`${session.person.first_names} ${session.person.last_names}`}><FilterWorkspace>{children}</FilterWorkspace></AdminShell>
+    <AdminShell email={session.email} isAdministrator={session.role === "administrator"} name={`${session.person.first_names} ${session.person.last_names}`}><FilterWorkspace>{children}</FilterWorkspace></AdminShell>
   );
 }

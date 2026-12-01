@@ -68,6 +68,7 @@ export interface SpeakerCertificateActivityListProps {
 }
 
 export interface SpeakerCertificateTableProps {
+  canEditSharedProfiles?: boolean;
   readOnly?: boolean;
   activityId: string;
   candidates: SpeakerCertificateCandidate[];

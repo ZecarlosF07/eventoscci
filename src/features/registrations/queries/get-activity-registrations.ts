@@ -1,5 +1,8 @@
 import "server-only";
 
+import { requireAdmin } from "@/features/auth/services/admin-session";
+import { getInternalActivityContacts, requireActivityAccess } from "@/features/auth/services/activity-scope";
+
 import { REGISTRATION_PAGE_SIZE } from "@/features/registrations/constants/registration.constants";
 import { applyRegistrationFilters } from "@/features/registrations/queries/apply-registration-filters";
 import { registrationAdminItemSchema } from "@/features/registrations/schemas/registration.schema";
@@ -106,6 +109,8 @@ export async function getActivityRegistrations(
   filters: RegistrationAdminFilters,
   excludeGroupRegistrations = false,
 ): Promise<RegistrationAdminPage> {
+  await requireAdmin();
+  if (filters.activityId) await requireActivityAccess(filters.activityId);
   const client = await createServerSupabaseClient();
   const from = (filters.page - 1) * REGISTRATION_PAGE_SIZE;
   const to = from + REGISTRATION_PAGE_SIZE - 1;
@@ -139,14 +144,19 @@ export async function getActivityRegistrations(
 }
 
 export async function getRegistrationActivityOptions(): Promise<RegistrationActivityOption[]> {
+  const account = await requireAdmin();
+  const contactIds = account.role === "operator" ? (await getInternalActivityContacts()).map(({ id }) => id) : null;
+  if (contactIds?.length === 0) return [];
   const client = await createServerSupabaseClient();
-  const { data, error } = await client
+  const query = client
     .from("activities")
     .select("id, title, type")
     .is("deleted_at", null)
     .neq("status", "archived")
     .order("title")
     .limit(500);
+  if (contactIds) query.in("contact_id", contactIds);
+  const { data, error } = await query;
   if (error) throw new Error("No fue posible consultar las actividades.", { cause: error });
   return data ?? [];
 }

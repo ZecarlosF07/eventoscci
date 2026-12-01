@@ -1,5 +1,7 @@
 import "server-only";
 
+import { getActivityAccess } from "@/features/auth/services/activity-scope";
+
 import { attendanceRegistrationSchema } from "@/features/attendance/schemas/attendance.schema";
 import type { AttendanceActivityData, AttendanceFilters, AttendanceItem } from "@/features/attendance/types/attendance.types";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -21,6 +23,7 @@ export async function getActivityAttendance(
   activityId: string,
   filters: AttendanceFilters,
 ): Promise<AttendanceActivityData | null> {
+  if (!await getActivityAccess(activityId)) return null;
   const client = await createServerSupabaseClient();
   const activityResult = await client
     .from("activities")

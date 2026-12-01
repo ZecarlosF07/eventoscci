@@ -9,7 +9,7 @@ import {
 } from "@/features/courses/schemas/course-content.schema";
 import type { LessonFormState, ModuleFormState } from "@/features/courses/types/course-content.types";
 import { getAdminCourseContentRoute } from "@/features/courses/utils/course-routes";
-import { requireAdmin } from "@/features/auth/services/admin-session";
+import { requireAdministrator } from "@/features/auth/services/admin-session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getSupabaseErrorMessage, logSupabaseError } from "@/lib/supabase/supabase-error";
 
@@ -21,7 +21,7 @@ export async function saveModuleAction(
   _previousState: ModuleFormState,
   formData: FormData,
 ): Promise<ModuleFormState> {
-  await requireAdmin();
+  await requireAdministrator();
   const parsed = moduleFormSchema.safeParse({
     courseId: value(formData, "course_id"),
     description: value(formData, "description"),
@@ -60,7 +60,7 @@ export async function saveLessonAction(
   _previousState: LessonFormState,
   formData: FormData,
 ): Promise<LessonFormState> {
-  await requireAdmin();
+  await requireAdministrator();
   const durationMinutes = value(formData, "duration_minutes");
   const parsed = lessonFormSchema.safeParse({
     courseId: value(formData, "course_id"),
@@ -112,7 +112,7 @@ async function softDeleteContent(
   courseId: string,
   id: string,
 ): Promise<void> {
-  const account = await requireAdmin();
+  const account = await requireAdministrator();
   const parsed = deleteCourseContentSchema.parse({ courseId, id });
   const client = await createServerSupabaseClient();
   const { error } = await client.from(table).update({

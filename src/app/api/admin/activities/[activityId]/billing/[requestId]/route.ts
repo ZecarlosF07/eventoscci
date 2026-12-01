@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { getCurrentAccount } from "@/features/auth/queries/get-current-account";
+import { getActivityAccess } from "@/features/auth/services/activity-scope";
 import { getBillingDetail } from "@/features/billing/queries/get-billing";
 import type { BillingDetailRouteContext } from "@/features/billing/types/billing.types";
 
@@ -14,6 +15,7 @@ export async function GET(_request: Request, context: BillingDetailRouteContext)
   const ids = z.object({ activityId: z.uuid(), requestId: z.uuid() }).safeParse(await context.params);
   if (!ids.success) return Response.json({ error: "La solicitud no es válida." }, { status: 400, headers });
   try {
+    if (!await getActivityAccess(ids.data.activityId)) return Response.json({ error: "Actividad no disponible." }, { status: 404, headers });
     const detail = await getBillingDetail(ids.data.activityId, ids.data.requestId);
     if (!detail) return Response.json({ error: "La solicitud no está disponible en esta actividad." }, { status: 404, headers });
     return Response.json(detail, { headers });

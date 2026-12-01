@@ -22,6 +22,9 @@ insert into public.user_accounts(user_id,person_id,role) values
 insert into public.activities(id,type,title,slug,description,modality,is_free,status,certificate_mode,academic_hours) values
  ('47000000-0000-4000-8000-000000000020','training','Título actual','diseno-47','Prueba de diseño','in_person',true,'draft','included',125),
  ('47000000-0000-4000-8000-000000000021','event','Otra actividad','diseno-47-otra','Otra actividad','in_person',true,'draft','included',125);
+insert into public.activity_contacts(id,label,contact_name,whatsapp_phone) values ('47000000-0000-4000-8000-000000000099','Contacto operativo H17','Responsable de prueba','949000099');
+insert into public.internal_contact_accounts(contact_id,user_id) values ('47000000-0000-4000-8000-000000000099','47000000-0000-4000-8000-000000000003');
+update public.activities set contact_id='47000000-0000-4000-8000-000000000099' where id in ('47000000-0000-4000-8000-000000000020');
 insert into public.registrations(id,activity_id,person_id,registration_code,status,confirmed_at,certificate_mode_snapshot,job_title_snapshot) values
  ('47000000-0000-4000-8000-000000000030','47000000-0000-4000-8000-000000000020','47000000-0000-4000-8000-000000000010','CCI-REG-470','confirmed',now(),'included','Participante'),
  ('47000000-0000-4000-8000-000000000031','47000000-0000-4000-8000-000000000020','47000000-0000-4000-8000-000000000011','CCI-REG-471','confirmed',now(),'included','Participante'),
@@ -69,7 +72,7 @@ select throws_ok($$select pg_temp.replace47(p_new=>'issued/other/archivo.pdf')$$
 select throws_ok($$select pg_temp.replace47(p_new=>'issued/47000000-0000-4000-8000-000000000040/institucional-v1-nuevo.pdf')$$,
   '22023', 'VALIDATION_ERROR', 'cannot regenerate with the previous design version');
 select throws_ok($$select pg_temp.replace47(p_activity=>'47000000-0000-4000-8000-000000000021')$$,
-  'P0001', 'CERTIFICATE_ACTIVITY_MISMATCH', 'rejects wrong activity');
+  '42501', 'UNAUTHORIZED', 'operator cannot target another activity');
 select throws_ok($$select pg_temp.replace47()$$, 'P0001', 'CERTIFICATE_FILE_NOT_FOUND', 'cannot replace a PDF before upload');
 reset role;
 insert into storage.objects(bucket_id, name) values

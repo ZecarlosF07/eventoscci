@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { getAdminSession } from "@/features/auth/services/admin-session";
+import { getActivityAccess } from "@/features/auth/services/activity-scope";
 import { applyPaymentFilters } from "@/features/participation/queries/apply-payment-filters";
 import type { ActivityPaymentsPageProps, PaymentRequest } from "@/features/participation/types/payment.types";
 import { paymentRequestsToTable } from "@/features/participation/utils/payment-export";
@@ -15,6 +16,7 @@ export async function GET(request: Request, { params }: Pick<ActivityPaymentsPag
   if (!await getAdminSession()) return new Response("No autorizado", { status: 401 });
   const { activityId } = await params;
   if (!z.uuid().safeParse(activityId).success) return new Response("Actividad inválida", { status: 400 });
+  if (!await getActivityAccess(activityId)) return new Response("Actividad no disponible", { status: 404 });
   const filters = parsePaymentFilters(Object.fromEntries(new URL(request.url).searchParams));
   const client = await createServerSupabaseClient();
   const items: PaymentRequest[] = [];

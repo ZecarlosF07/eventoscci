@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireAdmin } from "@/features/auth/services/admin-session";
+import { requireAdministrator } from "@/features/auth/services/admin-session";
 import { quizSaveFormSchema } from "@/features/quizzes/schemas/quiz.schema";
 import type { QuizSaveState } from "@/features/quizzes/types/quiz.types";
 import type { Json } from "@/lib/supabase/database.types";
@@ -17,7 +17,7 @@ export async function saveQuizAction(
   _previousState: QuizSaveState,
   formData: FormData,
 ): Promise<QuizSaveState> {
-  await requireAdmin();
+  await requireAdministrator();
   let questions: unknown;
   try {
     questions = JSON.parse(value(formData, "questions"));

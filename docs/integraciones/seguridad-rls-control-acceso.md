@@ -1,6 +1,6 @@
 # Seguridad, RLS y control de acceso
 
-Esta es la matriz efectiva del MVP después del Hito 11. La autorización se resuelve con
+Esta es la matriz del MVP después del Hito 11, vigente hasta el despliegue del Hito 17. La autorización se resuelve con
 `auth.uid() → user_accounts → people`, y una cuenta solo es operativa cuando la cuenta y la
 persona vinculada permanecen activas.
 
@@ -80,3 +80,10 @@ Toda nueva tabla expuesta deberá habilitar RLS en su misma migración. Toda nue
 Route Handler debe volver a validar identidad, rol, input y ownership aunque la página esté
 protegida. Toda nueva función se considera no ejecutable por clientes hasta incluirla de forma
 explícita en la lista de permisos.
+
+## Restricción por actividad del Hito 17
+
+- `has_internal_session()` reconoce a responsables y administradores internos habilitados. `can_manage_activity(uuid)` comprueba al responsable a través del contacto activo y de su vínculo privado. Los controles globales heredados se reservan al administrador completo y las operaciones que abarcan varias personas verifican el alcance de todas.
+- Los pagos, archivos Excel, enlaces virtuales, asistencia y certificados se autorizan desde los registros de la actividad. Los filtros de participación se aplican antes del conteo. Compartir una ficha de persona entre actividades no extiende el acceso a sus otras inscripciones.
+- La selección de contacto del responsable lista únicamente sus vínculos activos. Un administrador completo modifica el contacto de una actividad de forma auditada. Las imágenes temporales de actividades quedan bajo `staging/<usuario>/<archivo>`, y las definitivas bajo la actividad autorizada.
+- Los responsables pueden crear lugares, categorías y fichas iniciales de ponentes desde el formulario de actividad. El administrador completo mantiene el perfil compartido y las fotografías de ponentes. Los responsables seleccionan diseños de certificado habilitados para actividades y el servidor usa los recursos de plantilla después de comprobar el acceso al certificado.

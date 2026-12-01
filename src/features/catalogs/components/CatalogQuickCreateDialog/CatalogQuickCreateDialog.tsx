@@ -27,7 +27,7 @@ function collectFields(form: HTMLFormElement, kind: string): FormData {
   return data;
 }
 
-export function CatalogQuickCreateDialog({ kind, onCreated }: CatalogQuickCreateDialogProps) {
+export function CatalogQuickCreateDialog({ allowPhoto = true, kind, onCreated }: CatalogQuickCreateDialogProps) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<QuickCatalogResult>({});
   const [pending, startTransition] = useTransition();
@@ -57,7 +57,7 @@ export function CatalogQuickCreateDialog({ kind, onCreated }: CatalogQuickCreate
       const staged = await stageFormImages(
         data,
         SPEAKER_IMAGE_BUCKET,
-        kind === "speakers" ? SPEAKER_IMAGE_FIELDS : [],
+        kind === "speakers" && allowPhoto ? SPEAKER_IMAGE_FIELDS : [],
       );
       if (!staged.ok) {
         setState({ errors: staged.errors, message: "Revisa la fotografía seleccionada." });
@@ -86,7 +86,7 @@ export function CatalogQuickCreateDialog({ kind, onCreated }: CatalogQuickCreate
               <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-cci-600">Creación rápida</p><Heading className="mt-1" id={`quick-${kind}-title`} level={3}>Nuevo registro en {CATALOG_TITLES[kind]}</Heading></div>
               <button aria-label="Cerrar" className="grid size-11 place-items-center rounded-full border border-cci-200 text-xl" onClick={() => setOpen(false)} type="button">×</button>
             </div>
-            <div className="mt-6"><QuickCatalogFields errors={state.errors} kind={kind} /></div>
+            <div className="mt-6"><QuickCatalogFields allowPhoto={allowPhoto} errors={state.errors} kind={kind} /></div>
             {state.message ? <p aria-live="polite" className="mt-4 text-sm font-medium text-rose-700">{state.message}</p> : null}
             {state.conflict ? <a className="inline-flex min-h-11 items-center font-semibold underline" href={`/admin/catalogos/ponentes/${state.conflict.speakerId}`} rel="noopener noreferrer" target="_blank">Revisar perfil de {state.conflict.name} (nueva pestaña)</a> : null}
             <div className="mt-6 flex justify-end gap-3">

@@ -49,6 +49,7 @@ values (
   'https://www.google.com/maps/embed?pb=test'
 );
 
+insert into public.internal_contact_accounts(contact_id,user_id) values ('af000000-0000-4000-8000-000000000001','8f000000-0000-4000-8000-000000000003');
 insert into public.activities (
   id, contact_id, venue_id, type, title, slug, description, modality, is_free,
   general_price, member_price, status, published_at, payment_note

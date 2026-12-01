@@ -2,12 +2,12 @@ import Link from "next/link";
 
 import { SectionHeading } from "@/components/molecules/SectionHeading";
 import { ROUTES } from "@/constants/routes";
-import { requireAdmin } from "@/features/auth/services/admin-session";
+import { requireAdministrator } from "@/features/auth/services/admin-session";
 import { CertificateTemplatesTable } from "@/features/certificates/components/CertificateTemplatesTable";
 import { getCertificateTemplates } from "@/features/certificates/queries/get-certificate-templates";
 
 export default async function CertificateTemplatesPage() {
-  const [account, templates] = await Promise.all([requireAdmin(), getCertificateTemplates()]);
+  const [account, templates] = await Promise.all([requireAdministrator(), getCertificateTemplates()]);
   const canManage = account.role === "administrator";
   return <div className="space-y-7">
     <Link className="text-sm font-semibold hover:underline" href={ROUTES.adminCatalogs}>← Catálogos</Link>

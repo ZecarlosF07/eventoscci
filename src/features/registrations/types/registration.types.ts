@@ -300,6 +300,7 @@ export interface RegistrationCtaProps {
 }
 
 export interface RegistrationsTableProps {
+  canOpenDirectory?: boolean;
   registrations: RegistrationAdminItem[];
   returnTo: string;
   showActivity?: boolean;

@@ -5,7 +5,7 @@ import { createXlsxResponse } from "@/utils/xlsx-export";
 const EXPORT_PAGE_SIZE = 1000;
 
 export async function GET(): Promise<Response> {
-  if (!await getAdminSession()) return new Response("No autorizado", { status: 401, headers: { "Cache-Control": "private, no-store" } });
+  if ((await getAdminSession())?.role !== "administrator") return new Response("No autorizado", { status: 403, headers: { "Cache-Control": "private, no-store" } });
   const client = await createServerSupabaseClient();
   const rows: string[][] = [];
   for (let offset = 0; ; offset += EXPORT_PAGE_SIZE) {

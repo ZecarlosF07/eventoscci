@@ -197,9 +197,10 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '8b000000-0000-4000-8000-000000000002', true);
 select set_config('request.jwt.claim.role', 'authenticated', true);
-select ok(public.is_internal_user(), 'operator is recognized as internal');
+select ok(public.has_internal_session(), 'operator is recognized as internal');
+select is(public.is_internal_user(), false, 'operator does not pass legacy global guard');
 select is(public.is_administrator(), false, 'operator is not administrator');
-select is((select count(*) from public.people where id in ('3b000000-0000-4000-8000-000000000003', '3b000000-0000-4000-8000-000000000004')), 2::bigint, 'operator can read participants');
+select is((select count(*) from public.people where id in ('3b000000-0000-4000-8000-000000000003', '3b000000-0000-4000-8000-000000000004')), 0::bigint, 'operator without contact cannot read participants');
 select is((select count(*) from public.audit_logs where id = 'db000000-0000-4000-8000-000000000001'), 0::bigint, 'operator cannot read audit log');
 reset role;
 

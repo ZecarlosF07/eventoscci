@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 
 import { ROUTES } from "@/constants/routes";
-import { requireAdmin } from "@/features/auth/services/admin-session";
+import { requireAdministrator } from "@/features/auth/services/admin-session";
 import { speakerDocumentSchema } from "@/features/speakers/schemas/speaker-document.schema";
 import { speakerDocumentError } from "@/features/speakers/services/speaker-document-error";
 import type { SpeakerDocumentState } from "@/features/speakers/types/speaker-document.types";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export async function saveSpeakerDocumentAction(formData: FormData): Promise<SpeakerDocumentState> {
-  const account = await requireAdmin();
+  const account = await requireAdministrator();
   const parsed = speakerDocumentSchema.safeParse({
     confirmHistory: formData.get("confirm_history") === "on",
     documentNumber: formData.get("document_number"), expectedDocument: formData.get("expected_document"),

@@ -1,5 +1,8 @@
 import "server-only";
 
+import { requireAdmin } from "@/features/auth/services/admin-session";
+import { getActivityAccess } from "@/features/auth/services/activity-scope";
+
 import type {
   ParticipationActivitySummary,
   ParticipationGlobalMetrics,
@@ -46,6 +49,7 @@ function normalize(row: SummaryRow): ParticipationActivitySummary {
 export async function getParticipationOverview(
   filters: ParticipationOverviewFilters,
 ): Promise<ParticipationOverviewPage> {
+  await requireAdmin();
   const client = await createServerSupabaseClient();
   const from = (filters.page - 1) * PAGE_SIZE;
   let query = client
@@ -74,6 +78,7 @@ export async function getParticipationOverview(
 }
 
 export async function getParticipationGlobalMetrics(): Promise<ParticipationGlobalMetrics> {
+  await requireAdmin();
   const client = await createServerSupabaseClient();
   const { data, error } = await client
     .from("participation_global_metrics")
@@ -86,6 +91,7 @@ export async function getParticipationGlobalMetrics(): Promise<ParticipationGlob
 export async function getParticipationActivitySummary(
   activityId: string,
 ): Promise<ParticipationActivitySummary | null> {
+  if (!await getActivityAccess(activityId)) return null;
   const client = await createServerSupabaseClient();
   const { data, error } = await client
     .from("activity_participation_summary")

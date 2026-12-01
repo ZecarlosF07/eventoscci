@@ -83,11 +83,11 @@ test("el diálogo carga bajo demanda, conserva el foco, evita formularios anidad
   assert.ok(form.indexOf("<SpeakerDocumentEditor") < form.indexOf("<form"));
 });
 
-test("las acciones de lectura y guardado verifican sesión, actividad, archivo y relación del ponente", () => {
+test("la edición compartida del ponente exige administrador completo y verifica su relación con la actividad", () => {
   const reader = readFileSync("src/features/certificates/mutations/speaker-profile.actions.ts", "utf8");
   const writer = readFileSync("src/features/catalogs/mutations/catalog.actions.ts", "utf8").split("export async function saveSpeakerProfileFromCertificatesAction")[1].split("export async function setCatalogActiveAction")[0];
   for (const action of [reader, writer]) {
-    assert.match(action, /await requireAdmin\(\)/);
+    assert.match(action, /await requireAdministrator\(\)/);
     assert.match(action, /await getSpeakerProfileScopeError/);
   }
   assert.match(writer, /text\(formData, "id"\) !== speakerId/);

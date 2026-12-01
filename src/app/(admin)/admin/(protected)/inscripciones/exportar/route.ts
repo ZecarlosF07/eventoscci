@@ -1,4 +1,5 @@
 import { getAdminSession } from "@/features/auth/services/admin-session";
+import { getActivityAccess } from "@/features/auth/services/activity-scope";
 import { getRegistrationsForExport } from "@/features/registrations/queries/get-activity-registrations";
 import { parseAdminRegistrationFilters } from "@/features/registrations/utils/admin-registration-filters";
 import { registrationsToTable } from "@/features/registrations/utils/registrations-export";
@@ -19,6 +20,7 @@ export async function GET(request: Request): Promise<Response> {
     tipo: params.get("tipo") ?? undefined,
     tipo_actividad: params.get("tipo_actividad") ?? undefined,
   }));
+  if (parsed.activityId && !await getActivityAccess(parsed.activityId)) return new Response("Actividad no disponible", { status: 404 });
   const filters = {
     activityId: parsed.activityId,
     activityType: parsed.activityType,

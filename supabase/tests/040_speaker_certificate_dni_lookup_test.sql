@@ -17,6 +17,9 @@ insert into public.user_accounts(user_id,person_id,role) values
 insert into public.activities(id,type,title,slug,description,modality,is_free,status) values
 ('c4000000-0000-4000-8000-000000000001','training','Historial DNI H18','h18-dni','Prueba de identidad de ponente','in_person',true,'draft'),
 ('c4000000-0000-4000-8000-000000000002','event','Otro evento H18','h18-dni-event','Prueba de segundo certificado','in_person',true,'draft');
+insert into public.activity_contacts(id,label,contact_name,whatsapp_phone) values ('d4000000-0000-4000-8000-000000000099','Contacto operativo H17','Responsable de prueba','949000099');
+insert into public.internal_contact_accounts(contact_id,user_id) values ('d4000000-0000-4000-8000-000000000099','a4000000-0000-4000-8000-000000000002');
+update public.activities set contact_id='d4000000-0000-4000-8000-000000000099' where id in ('c4000000-0000-4000-8000-000000000001', 'c4000000-0000-4000-8000-000000000002');
 insert into public.speakers(id,first_names,last_names) values
 ('d4000000-0000-4000-8000-000000000001','Lic. Ana','Catálogo'),
 ('d4000000-0000-4000-8000-000000000002','Luis','Sin DNI');
@@ -64,20 +67,22 @@ select throws_ok($$update public.certificates set file_path='issued/bypass.pdf' 
 reset role;
 select throws_ok($$update public.certificates set file_path='issued/bypass.pdf' where id='f4000000-0000-4000-8000-000000000002'$$,'P0001','SPEAKER_DOCUMENT_REQUIRED','database trigger guards privileged file writes too');
 set local role authenticated;
+select set_config('request.jwt.claim.sub','a4000000-0000-4000-8000-000000000001',true);
 select throws_ok($$select public.set_speaker_document('d4000000-0000-4000-8000-000000000001','1234567')$$,'22023','INVALID_SPEAKER_DNI','seven digit DNI rejected');
 select throws_ok($$select public.set_speaker_document('d4000000-0000-4000-8000-000000000001','1234567A')$$,'22023','INVALID_SPEAKER_DNI','non numeric DNI rejected');
-select ok(public.set_speaker_document('d4000000-0000-4000-8000-000000000002','04180009'),'operator registers DNI before certificates');
-select ok(public.set_speaker_document('d4000000-0000-4000-8000-000000000002','04180010','04180009'),'operator can correct before any certificate');
+select ok(public.set_speaker_document('d4000000-0000-4000-8000-000000000002','04180009'),'administrator registers DNI before certificates');
+select ok(public.set_speaker_document('d4000000-0000-4000-8000-000000000002','04180010','04180009'),'administrator can correct before any certificate');
 select ok(public.set_speaker_document('d4000000-0000-4000-8000-000000000002','','04180010'),'DNI may be cleared before any certificate');
-select ok(public.set_speaker_document('d4000000-0000-4000-8000-000000000001','04180001'),'operator can register initial DNI even with historical certificates');
+select ok(public.set_speaker_document('d4000000-0000-4000-8000-000000000001','04180001'),'administrator can register initial DNI even with historical certificates');
 select is((select document_number from public.speaker_identity_documents where speaker_id='d4000000-0000-4000-8000-000000000001'),'04180001','leading zero preserved');
 select is(public.set_speaker_document('d4000000-0000-4000-8000-000000000001','04180001','04180001'),false,'identical save is idempotent');
 select throws_ok($$select public.set_speaker_document('d4000000-0000-4000-8000-000000000002','04180001')$$,'23505','SPEAKER_DOCUMENT_CONFLICT','duplicate DNI rejected');
 select throws_ok($$select public.create_speaker_with_document('{"first_names":"Nuevo","last_names":"Duplicado"}','04180001')$$,'23505','SPEAKER_DOCUMENT_CONFLICT','creation and initial DNI are atomic');
 select is((select count(*) from public.speakers where first_names='Nuevo' and last_names='Duplicado'),0::bigint,'conflict leaves no orphan profile');
 select lives_ok($$select public.create_speaker_with_document('{"first_names":"Nuevo","last_names":"Sin documento"}')$$,'catalog profile may be saved without DNI');
-select throws_ok($$select public.set_speaker_document('d4000000-0000-4000-8000-000000000001','04180002','04180001','Corrección de prueba',true)$$,'42501','SPEAKER_DOCUMENT_ADMIN_REQUIRED','operator cannot transfer history');
 select throws_ok($$select public.set_speaker_document('d4000000-0000-4000-8000-000000000001','','04180001')$$,'P0001','SPEAKER_DOCUMENT_REQUIRED','cannot delete DNI with history');
+select set_config('request.jwt.claim.sub','a4000000-0000-4000-8000-000000000002',true);
+select throws_ok($$select public.set_speaker_document('d4000000-0000-4000-8000-000000000001','04180002','04180001','Corrección de prueba',true)$$,'42501','UNAUTHORIZED','operator cannot change shared speaker identity');
 select ok((select not can_correct from public.get_speaker_document_context(array['d4000000-0000-4000-8000-000000000001'::uuid])),'operator receives readonly existing DNI');
 
 reset role;
@@ -141,7 +146,7 @@ select is(jsonb_array_length(public.get_my_certificates()),0,'old Campus account
 reset role;
 update public.speakers set is_active=false where id='d4000000-0000-4000-8000-000000000001';
 set local role authenticated;
-select set_config('request.jwt.claim.sub','a4000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claim.sub','a4000000-0000-4000-8000-000000000001',true);
 select throws_ok($$select public.set_speaker_document('d4000000-0000-4000-8000-000000000002','04180002')$$,'23505','SPEAKER_DOCUMENT_CONFLICT','inactive profile still reserves DNI');
 reset role;
 update public.certificates set status='revoked',revoked_at=now(),revocation_reason='Prueba' where id='f4000000-0000-4000-8000-000000000001';

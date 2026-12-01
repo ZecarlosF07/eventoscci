@@ -42,10 +42,14 @@ export async function stageActivityMedia(
 
   const uploads = [...(banner ? [{ field: "banner_staged_path", file: banner }] : []), ...programs.map((file) => ({ field: "program_staged_paths", file }))];
   const stagedPaths: string[] = [];
-  const bucket = createBrowserSupabaseClient().storage.from(ACTIVITY_IMAGE_BUCKET);
+  if (!uploads.length) return { formData, ok: true, stagedPaths };
+  const client = createBrowserSupabaseClient();
+  const { data } = await client.auth.getUser();
+  if (!data.user) return { errors: { banner: ["Inicia sesión nuevamente para subir imágenes."] }, ok: false };
+  const bucket = client.storage.from(ACTIVITY_IMAGE_BUCKET);
   for (const [index, upload] of uploads.entries()) {
     onProgress({ current: index + 1, total: uploads.length });
-    const path = `staging/${crypto.randomUUID()}.${IMAGE_MIME_EXTENSIONS[upload.file.type]}`;
+    const path = `staging/${data.user.id}/${crypto.randomUUID()}.${IMAGE_MIME_EXTENSIONS[upload.file.type]}`;
     const { error } = await bucket.upload(path, upload.file, { cacheControl: "3600", contentType: upload.file.type, upsert: false });
     if (error) {
       await discardStagedActivityMedia(stagedPaths);

@@ -5,7 +5,7 @@ import type { ActivityMediaErrors, ActivityMediaInput } from "@/features/activit
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const MAX_PROGRAM_IMAGES = 10;
-const STAGED_IMAGE_PATTERN = /^staging\/[0-9a-f-]{36}\.(?:jpg|png|webp)$/;
+const STAGED_IMAGE_PATTERN = /^staging\/(?:[0-9a-f-]{36}\/)?[0-9a-f-]{36}\.(?:jpg|png|webp)$/;
 
 export function getActivityMediaInput(formData: FormData): ActivityMediaInput {
   return {

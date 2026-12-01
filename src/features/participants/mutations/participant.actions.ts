@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { ROUTES } from "@/constants/routes";
-import { requireAdmin } from "@/features/auth/services/admin-session";
+import { requireAdministrator } from "@/features/auth/services/admin-session";
 import { participantFormSchema } from "@/features/participants/schemas/participant.schema";
 import type { ParticipantFormState } from "@/features/participants/types/participant.types";
 import type { Json } from "@/lib/supabase/database.types";
@@ -15,7 +15,7 @@ export async function updateParticipantAction(
   _previousState: ParticipantFormState,
   formData: FormData,
 ): Promise<ParticipantFormState> {
-  await requireAdmin();
+  await requireAdministrator();
   const parsed = participantFormSchema.safeParse({
     academic_institution: formData.get("academic_institution") ?? "",
     address: formData.has("address") ? formData.get("address") : undefined,

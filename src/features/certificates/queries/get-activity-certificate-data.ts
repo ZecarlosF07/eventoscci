@@ -1,4 +1,6 @@
 import "server-only";
+
+import { getActivityAccess } from "@/features/auth/services/activity-scope";
 import { templatesForRecipient } from "@/features/certificates/utils/certificate-template-audience";
 
 import { CERTIFICATE_CANDIDATE_PAGE_SIZE } from "@/features/certificates/constants/certificate.constants";
@@ -19,6 +21,7 @@ export async function getActivityCertificateData(
   activityId: string,
   filters: CertificateCandidateFilters,
 ): Promise<ActivityCertificateData | null> {
+  if (!await getActivityAccess(activityId)) return null;
   const client = await createServerSupabaseClient();
   const [activityResult, candidateResult, readyResult, recoverableResult, batch, templates] = await Promise.all([
     client.from("activities").select("id, title, type, certificate_mode, academic_hours").eq("id", activityId).neq("status", "archived").is("deleted_at", null).maybeSingle(),

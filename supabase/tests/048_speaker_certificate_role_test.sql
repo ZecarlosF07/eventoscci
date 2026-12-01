@@ -13,6 +13,9 @@ insert into public.user_accounts(user_id,person_id,role) values
 insert into public.activities(id,type,title,slug,description,modality,is_free,status,certificate_mode) values
  ('48000000-0000-4000-8000-000000000020','training','Prueba de corrección','rol-48','Actividad de prueba','in_person',true,'draft','none'),
  ('48000000-0000-4000-8000-000000000021','event','Otra actividad','rol-48-otra','Actividad de prueba','in_person',true,'draft','none');
+insert into public.activity_contacts(id,label,contact_name,whatsapp_phone) values ('48000000-0000-4000-8000-000000000099','Contacto operativo H17','Responsable de prueba','949000099');
+insert into public.internal_contact_accounts(contact_id,user_id) values ('48000000-0000-4000-8000-000000000099','48000000-0000-4000-8000-000000000001');
+update public.activities set contact_id='48000000-0000-4000-8000-000000000099' where id in ('48000000-0000-4000-8000-000000000020');
 insert into public.speakers(id,first_names,last_names)
 values ('48000000-0000-4000-8000-000000000030','Ana','Ejemplo');
 insert into public.speaker_private_details(speaker_id,email)
@@ -53,7 +56,7 @@ select throws_ok($$select pg_temp.role48(p_role=>' ')$$,'22023','VALIDATION_ERRO
 select throws_ok($$select pg_temp.role48(p_role=>repeat('x',121))$$,'22023','VALIDATION_ERROR','rejects an overlong role');
 select throws_ok($$select pg_temp.role48(p_new=>'issued/elsewhere/nuevo.pdf')$$,'22023','VALIDATION_ERROR','rejects a foreign PDF path');
 select throws_ok($$select pg_temp.role48(p_activity=>'48000000-0000-4000-8000-000000000021')$$,
-  'P0001','CERTIFICATE_NOT_AVAILABLE','rejects changing a certificate from another activity');
+  '42501','UNAUTHORIZED','rejects changing a certificate from another activity');
 select throws_ok($$select pg_temp.role48()$$,'P0001','CERTIFICATE_FILE_NOT_FOUND','requires a stored replacement PDF');
 select is((select to_jsonb(c) from public.certificates c where certificate_code='CCI-PON-TEST-48'),
   (select to_jsonb(c) from original48 c),'failed replacements leave the entire certificate untouched');
